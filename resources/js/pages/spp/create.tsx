@@ -1,0 +1,300 @@
+import { Head, Link, useForm } from '@inertiajs/react';
+import {
+    Flash,
+    FormError,
+    Field,
+    PageTitle,
+    btnPrimary,
+    inputClass,
+} from '@/components/btm';
+import { rupiah } from '@/lib/btm';
+
+type FeeDefaults = {
+    biayaAdm: number;
+    biayaProvisiPercent: number;
+    biayaMaterai: number;
+    feeMaterai: number;
+};
+
+export default function SppCreate({
+    defaultPembuat,
+    feeDefaults,
+}: {
+    defaultPembuat: string;
+    feeDefaults: FeeDefaults;
+}) {
+    // Nilai awal biaya dari Pengaturan Perhitungan; hanya diisi bila > 0.
+    const pref = (value: number) => (value > 0 ? String(value) : '');
+
+    const form = useForm({
+        nama_pihak_1: '',
+        nama_pihak_2: '',
+        nama_pihak_3: '',
+        nama_pihak_4: defaultPembuat,
+        no_akad: '',
+        payment_type: '',
+        tanggal_pencairan: '',
+        plafon: '',
+        biaya_profisi: '',
+        biaya_adm: pref(feeDefaults.biayaAdm),
+        biaya_materai: pref(feeDefaults.biayaMaterai),
+        fee_materai: pref(feeDefaults.feeMaterai),
+        pendapatan_murabaah: '',
+        pembiayaan_murabaah: '',
+    });
+    const { data, setData, errors, processing } = form;
+
+    const num = (value: string) => Number(value || 0);
+    // Persentase provisi ditampilkan di label; input berisi nominal rupiah.
+    const labelProvisi =
+        feeDefaults.biayaProvisiPercent > 0
+            ? `Biaya Profisi (${feeDefaults.biayaProvisiPercent}%) *`
+            : 'Biaya Profisi *';
+    const potonganBiaya =
+        num(data.biaya_profisi) + num(data.biaya_adm) + num(data.biaya_materai);
+    const biayaTotal = num(data.plafon) - potonganBiaya;
+    const totalDebet = num(data.pembiayaan_murabaah);
+    const totalKredit =
+        num(data.biaya_adm) +
+        num(data.biaya_profisi) +
+        num(data.biaya_materai) +
+        num(data.fee_materai) +
+        num(data.pendapatan_murabaah) +
+        biayaTotal;
+
+    const submit = (e: React.FormEvent) => {
+        e.preventDefault();
+        form.post('/spp', { preserveScroll: true });
+    };
+
+    const setPlafon = (value: string) => {
+        const provisi = (num(value) * feeDefaults.biayaProvisiPercent) / 100;
+        setData((prev) => ({
+            ...prev,
+            plafon: value,
+            biaya_profisi:
+                feeDefaults.biayaProvisiPercent > 0
+                    ? String(provisi)
+                    : prev.biaya_profisi,
+        }));
+    };
+
+    const moneyField = (
+        key:
+            | 'plafon'
+            | 'biaya_profisi'
+            | 'biaya_adm'
+            | 'biaya_materai'
+            | 'fee_materai'
+            | 'pendapatan_murabaah'
+            | 'pembiayaan_murabaah',
+        label: string,
+    ) => (
+        <Field label={label} error={errors[key]}>
+            <input
+                type="number"
+                min="0"
+                step="any"
+                value={data[key]}
+                onChange={(e) =>
+                    key === 'plafon'
+                        ? setPlafon(e.target.value)
+                        : setData(key, e.target.value)
+                }
+                className={inputClass}
+                required
+            />
+        </Field>
+    );
+
+    return (
+        <>
+            <Head title="Buat SPP" />
+            <div className="p-4">
+                <Flash />
+                <PageTitle
+                    title="Buat Surat Perintah Pembayaran"
+                    action={
+                        <Link
+                            href="/spp"
+                            className="text-sm text-primary underline"
+                        >
+                            Kembali ke daftar
+                        </Link>
+                    }
+                />
+
+                <form onSubmit={submit} className="max-w-3xl space-y-4">
+                    <FormError error={(errors as Record<string, string>).btm} />
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <Field
+                            label="Nama Pihak 1 (Debitur) *"
+                            error={errors.nama_pihak_1}
+                        >
+                            <input
+                                type="text"
+                                value={data.nama_pihak_1}
+                                onChange={(e) =>
+                                    setData('nama_pihak_1', e.target.value)
+                                }
+                                className={inputClass}
+                                required
+                            />
+                        </Field>
+                        <Field
+                            label="Nama Pihak 2 (Disetujui Oleh) *"
+                            error={errors.nama_pihak_2}
+                        >
+                            <input
+                                type="text"
+                                value={data.nama_pihak_2}
+                                onChange={(e) =>
+                                    setData('nama_pihak_2', e.target.value)
+                                }
+                                className={inputClass}
+                                required
+                            />
+                        </Field>
+                        <Field
+                            label="Nama Pihak 3 (Dibayarkan Oleh) *"
+                            error={errors.nama_pihak_3}
+                        >
+                            <input
+                                type="text"
+                                value={data.nama_pihak_3}
+                                onChange={(e) =>
+                                    setData('nama_pihak_3', e.target.value)
+                                }
+                                className={inputClass}
+                                required
+                            />
+                        </Field>
+                        <Field
+                            label="Nama Pihak 4 (Dibuat Oleh) *"
+                            error={errors.nama_pihak_4}
+                        >
+                            <input
+                                type="text"
+                                value={data.nama_pihak_4}
+                                onChange={(e) =>
+                                    setData('nama_pihak_4', e.target.value)
+                                }
+                                className={inputClass}
+                                required
+                            />
+                        </Field>
+                        <Field label="Nomor Aqad *" error={errors.no_akad}>
+                            <input
+                                type="text"
+                                value={data.no_akad}
+                                onChange={(e) =>
+                                    setData('no_akad', e.target.value)
+                                }
+                                className={inputClass}
+                                required
+                            />
+                        </Field>
+                        <Field
+                            label="Jenis Pembiayaan *"
+                            error={errors.payment_type}
+                        >
+                            <input
+                                type="text"
+                                value={data.payment_type}
+                                onChange={(e) =>
+                                    setData('payment_type', e.target.value)
+                                }
+                                className={inputClass}
+                                required
+                            />
+                        </Field>
+                        <Field
+                            label="Tanggal Pencairan *"
+                            error={errors.tanggal_pencairan}
+                        >
+                            <input
+                                type="date"
+                                value={data.tanggal_pencairan}
+                                onChange={(e) =>
+                                    setData('tanggal_pencairan', e.target.value)
+                                }
+                                className={inputClass}
+                                required
+                            />
+                        </Field>
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        {moneyField('plafon', 'Plafon *')}
+                        {moneyField('biaya_profisi', labelProvisi)}
+                        {moneyField('biaya_adm', 'Biaya Administrasi *')}
+                        {moneyField('biaya_materai', 'Biaya Meterai *')}
+                        {moneyField('fee_materai', 'Fee Meterai *')}
+                        {moneyField(
+                            'pendapatan_murabaah',
+                            'Pendapatan Murabahah *',
+                        )}
+                        {moneyField(
+                            'pembiayaan_murabaah',
+                            'Pembiayaan Murabahah *',
+                        )}
+                    </div>
+
+                    <div className="rounded-xl border bg-card p-4 text-sm">
+                        <div className="mb-2 font-medium">Ringkasan</div>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                            <div className="flex justify-between gap-2">
+                                <span className="text-muted-foreground">
+                                    Jumlah Potongan
+                                </span>
+                                <span className="font-medium tabular-nums">
+                                    {rupiah(potonganBiaya)}
+                                </span>
+                            </div>
+                            <div className="flex justify-between gap-2">
+                                <span className="text-muted-foreground">
+                                    Jumlah Dibayarkan
+                                </span>
+                                <span className="font-medium tabular-nums">
+                                    {rupiah(biayaTotal)}
+                                </span>
+                            </div>
+                            <div className="flex justify-between gap-2">
+                                <span className="text-muted-foreground">
+                                    Total Debet
+                                </span>
+                                <span className="font-medium tabular-nums">
+                                    {rupiah(totalDebet)}
+                                </span>
+                            </div>
+                            <div className="flex justify-between gap-2">
+                                <span className="text-muted-foreground">
+                                    Total Kredit
+                                </span>
+                                <span className="font-medium tabular-nums">
+                                    {rupiah(totalKredit)}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button
+                        type="submit"
+                        className={btnPrimary}
+                        disabled={processing}
+                    >
+                        {processing ? 'Menyimpan…' : 'Simpan SPP'}
+                    </button>
+                </form>
+            </div>
+        </>
+    );
+}
+
+SppCreate.layout = {
+    breadcrumbs: [
+        { title: 'Surat Perintah Pembayaran', href: '/spp' },
+        { title: 'Buat', href: '/spp/create' },
+    ],
+};

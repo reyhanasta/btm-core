@@ -18,8 +18,11 @@ class RolePermissionMigrationTest extends LegacyTestCase
 {
     public function test_backfill_mengubah_role_lama_menjadi_peran_spatie(): void
     {
-        // Roll back contract + backfill agar kolom users.role ada lagi.
-        $this->artisan('migrate:rollback', ['--step' => 2, '--force' => true]);
+        // Roll back semua migration sejak backfill agar kolom users.role ada lagi.
+        $steps = DB::table('migrations')
+            ->where('migration', '>=', '2026_12_21_113121_backfill_roles_and_permissions')
+            ->count();
+        $this->artisan('migrate:rollback', ['--step' => $steps, '--force' => true]);
         $this->assertTrue(Schema::hasColumn('users', 'role'));
 
         DB::table('users')->insert([

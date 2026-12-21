@@ -1,11 +1,13 @@
 import { Link } from '@inertiajs/react';
 import {
     BookOpen,
+    FileSignature,
     Landmark,
     LayoutGrid,
     ListTree,
     PiggyBank,
     Scale,
+    Settings,
     Users,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
@@ -28,9 +30,11 @@ const mainNavItems: NavItem[] = [
     { title: 'Nasabah', href: '/nasabah', icon: Users },
     { title: 'Tabungan', href: '/tabungan', icon: PiggyBank },
     { title: 'Pembiayaan', href: '/kredit', icon: Landmark },
+    { title: 'SPP', href: '/spp', icon: FileSignature },
     { title: 'Neraca Percobaan', href: '/gl/neraca-percobaan', icon: Scale },
     { title: 'Buku Besar', href: '/gl/buku-besar', icon: BookOpen },
     { title: 'Jurnal Umum', href: '/gl/jurnal', icon: ListTree },
+    { title: 'Pengaturan', href: '/settings/calculation', icon: Settings },
 ];
 
 const footerNavItems: NavItem[] = [];

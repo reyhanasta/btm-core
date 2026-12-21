@@ -5,6 +5,7 @@ use App\Http\Controllers\GlController;
 use App\Http\Controllers\KreditController;
 use App\Http\Controllers\KuitansiController;
 use App\Http\Controllers\NasabahController;
+use App\Http\Controllers\SppController;
 use App\Http\Controllers\TabunganController;
 use Illuminate\Support\Facades\Route;
 
@@ -51,6 +52,15 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/gl/neraca-percobaan', [GlController::class, 'neracaPercobaan'])->name('gl.neraca-percobaan');
     Route::get('/gl/buku-besar', [GlController::class, 'bukuBesar'])->name('gl.buku-besar');
     Route::get('/gl/jurnal', [GlController::class, 'jurnal'])->name('gl.jurnal');
+
+    // --- SPP (Surat Perintah Pembayaran) ---
+    Route::get('/spp', [SppController::class, 'index'])->name('spp.index');
+    Route::middleware('permission:spp.manage')->group(function () {
+        Route::get('/spp/create', [SppController::class, 'create'])->name('spp.create');
+        Route::post('/spp', [SppController::class, 'store'])->name('spp.store');
+    });
+    Route::get('/spp/{spp}', [SppController::class, 'show'])->name('spp.show');
+    Route::get('/spp/{spp}/pdf', [SppController::class, 'pdf'])->name('spp.pdf');
 
     // --- Kuitansi cetak ---
     Route::get('/kuitansi/{modul}/{id}', [KuitansiController::class, 'show'])->whereIn('modul', ['tab', 'kre'])->name('kuitansi.show');

@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Spp extends Model
+{
+    /** @var list<string> */
+    protected $fillable = [
+        'nama_pihak_1',
+        'nama_pihak_2',
+        'nama_pihak_3',
+        'nama_pihak_4',
+        'no_akad',
+        'payment_type',
+        'tanggal_pencairan',
+        'plafon',
+        'biaya_profisi',
+        'biaya_adm',
+        'biaya_materai',
+        'fee_materai',
+        'pendapatan_murabaah',
+        'pembiayaan_murabaah',
+        'user_id',
+    ];
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return [
+            'tanggal_pencairan' => 'date:Y-m-d',
+            'plafon' => 'decimal:2',
+            'biaya_profisi' => 'decimal:2',
+            'biaya_adm' => 'decimal:2',
+            'biaya_materai' => 'decimal:2',
+            'fee_materai' => 'decimal:2',
+            'pendapatan_murabaah' => 'decimal:2',
+            'pembiayaan_murabaah' => 'decimal:2',
+        ];
+    }
+}

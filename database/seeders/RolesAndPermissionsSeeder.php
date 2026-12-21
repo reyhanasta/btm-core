@@ -14,6 +14,8 @@ class RolesAndPermissionsSeeder extends Seeder
         'nasabah.manage' => ['admin'],
         'tabungan.transact' => ['admin', 'teller', 'akuntansi'],
         'kredit.transact' => ['admin', 'teller', 'akuntansi'],
+        'spp.manage' => ['admin', 'teller', 'akuntansi'],
+        'settings.manage' => ['admin'],
     ];
 
     /** @var list<string> */

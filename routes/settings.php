@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Settings\CalculationController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 use Illuminate\Auth\Middleware\RequirePassword;
@@ -10,6 +11,11 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('settings/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('settings/profile', [ProfileController::class, 'update'])->name('profile.update');
+});
+
+Route::middleware(['auth', 'permission:settings.manage'])->group(function () {
+    Route::get('settings/calculation', [CalculationController::class, 'edit'])->name('calculation.edit');
+    Route::patch('settings/calculation', [CalculationController::class, 'update'])->name('calculation.update');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
