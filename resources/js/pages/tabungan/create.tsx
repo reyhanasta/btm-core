@@ -1,0 +1,213 @@
+import { Head, Link, useForm } from '@inertiajs/react';
+import {
+    Flash,
+    FormError,
+    Field,
+    PageTitle,
+    btnPrimary,
+    inputClass,
+} from '@/components/btm';
+import { rupiah } from '@/lib/btm';
+
+type NasabahLite = {
+    nasabah_id: string;
+    nama_nasabah: string;
+    alamat: string | null;
+    jenis_kelamin: string | null;
+};
+type Produk = {
+    kode_produk: string;
+    deskripsi_produk: string;
+    suku_bunga_default: string | number;
+    setoran_minimum_default: string | number;
+    saldo_minimum_default: string | number;
+};
+
+export default function TabunganCreate({
+    nasabahQ,
+    selected,
+    results,
+    produk,
+}: {
+    nasabahQ: string;
+    selected: NasabahLite | null;
+    results: NasabahLite[];
+    produk: Produk[];
+}) {
+    const form = useForm({
+        nasabah_id: selected?.nasabah_id ?? '',
+        kode_produk: produk[0]?.kode_produk ?? '100',
+        setoran_awal: '',
+    });
+    const { data, setData, errors, processing } = form;
+
+    const submit = (e: React.FormEvent) => {
+        e.preventDefault();
+        form.post('/tabungan', { preserveScroll: true });
+    };
+
+    return (
+        <>
+            <Head title="Buka Rekening Tabungan" />
+            <div className="p-4">
+                <Flash />
+                <PageTitle
+                    title="Buka Rekening Tabungan"
+                    action={
+                        <Link
+                            href="/tabungan"
+                            className="text-sm text-primary underline"
+                        >
+                            Kembali ke daftar
+                        </Link>
+                    }
+                />
+
+                {!selected && (
+                    <div className="max-w-2xl">
+                        <form
+                            method="get"
+                            action="/tabungan/create"
+                            className="mb-4 flex flex-wrap gap-2"
+                        >
+                            <input
+                                name="nasabah_q"
+                                defaultValue={nasabahQ}
+                                placeholder="Cari nama / ID nasabah…"
+                                className={inputClass + ' max-w-sm'}
+                            />
+                            <button type="submit" className={btnPrimary}>
+                                Cari Nasabah
+                            </button>
+                        </form>
+
+                        {results.length > 0 && (
+                            <div className="overflow-x-auto rounded-xl border">
+                                <table className="w-full text-sm">
+                                    <thead className="bg-muted/50 text-left">
+                                        <tr>
+                                            <th className="px-3 py-2">ID</th>
+                                            <th className="px-3 py-2">Nama</th>
+                                            <th className="px-3 py-2">
+                                                Alamat
+                                            </th>
+                                            <th className="px-3 py-2"></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {results.map((n) => (
+                                            <tr
+                                                key={n.nasabah_id}
+                                                className="border-t"
+                                            >
+                                                <td className="px-3 py-2 font-mono">
+                                                    {n.nasabah_id}
+                                                </td>
+                                                <td className="px-3 py-2">
+                                                    {n.nama_nasabah}
+                                                </td>
+                                                <td className="px-3 py-2">
+                                                    {n.alamat ?? '-'}
+                                                </td>
+                                                <td className="px-3 py-2 text-right">
+                                                    <Link
+                                                        href={`/tabungan/create?nasabah_id=${n.nasabah_id}`}
+                                                        className="text-primary underline"
+                                                    >
+                                                        Pilih
+                                                    </Link>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                {selected && (
+                    <form onSubmit={submit} className="max-w-xl space-y-4">
+                        <FormError
+                            error={(errors as Record<string, string>).btm}
+                        />
+
+                        <div className="rounded-xl border bg-card p-4 text-sm">
+                            <div className="font-medium">
+                                {selected.nasabah_id} — {selected.nama_nasabah}
+                            </div>
+                            <div className="text-muted-foreground">
+                                {selected.alamat ?? '-'}
+                            </div>
+                            <Link
+                                href="/tabungan/create"
+                                className="mt-1 inline-block text-xs text-primary underline"
+                            >
+                                ganti nasabah
+                            </Link>
+                        </div>
+
+                        <Field
+                            label="Produk tabungan"
+                            error={errors.kode_produk}
+                        >
+                            <select
+                                value={data.kode_produk}
+                                onChange={(e) =>
+                                    setData('kode_produk', e.target.value)
+                                }
+                                className={inputClass}
+                            >
+                                {produk.map((p) => (
+                                    <option
+                                        key={p.kode_produk}
+                                        value={p.kode_produk}
+                                    >
+                                        {p.kode_produk} — {p.deskripsi_produk}{' '}
+                                        (bagi hasil{' '}
+                                        {Number(p.suku_bunga_default).toFixed(
+                                            2,
+                                        )}
+                                        % · min{' '}
+                                        {rupiah(p.saldo_minimum_default)})
+                                    </option>
+                                ))}
+                            </select>
+                        </Field>
+
+                        <Field
+                            label="Setoran awal (opsional)"
+                            error={errors.setoran_awal}
+                        >
+                            <input
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                value={data.setoran_awal}
+                                onChange={(e) =>
+                                    setData('setoran_awal', e.target.value)
+                                }
+                                className={inputClass}
+                            />
+                        </Field>
+
+                        <button
+                            type="submit"
+                            className={btnPrimary}
+                            disabled={processing}
+                        >
+                            {processing ? 'Menyimpan…' : 'Buka Rekening'}
+                        </button>
+                    </form>
+                )}
+            </div>
+        </>
+    );
+}
+
+TabunganCreate.layout = {
+    breadcrumbs: [
+        { title: 'Tabungan', href: '/tabungan' },
+        { title: 'Buka Rekening', href: '/tabungan/create' },
+    ],
+};

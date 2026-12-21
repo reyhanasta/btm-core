@@ -1,0 +1,238 @@
+<?php
+
+namespace App\Services;
+
+use App\Exceptions\AngsuranKelebihanException;
+use App\Exceptions\BtmException;
+use App\Exceptions\RekeningTutupException;
+use App\Legacy\IdGenerator;
+use App\Legacy\LegacyLock;
+use App\Models\BtmSetting;
+use App\Models\Kredit;
+use App\Models\KreIntegrasi;
+use App\Models\Kretrans;
+use App\Models\Nasabah;
+use App\Support\LegacyText;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Operasi pembiayaan: realisasi (pencairan tunai) dan pembayaran angsuran.
+ * Akun jurnal diambil dari baris kre_integrasi sesuai kredit.kode_integrasi.
+ */
+class KreditService
+{
+    private const LOCK_TABLES = [
+        'kredit', 'kretrans', 'kre_integrasi', 'nasabah', 'transaksi_master', 'transaksi_detail',
+    ];
+
+    public function __construct(private readonly JurnalService $jurnal) {}
+
+    public function realisasi(array $in, int $userId): Kredit
+    {
+        $jmlPinjaman = round((float) ($in['jml_pinjaman'] ?? 0), 2);
+        $jmlAngsuran = (int) ($in['jml_angsuran'] ?? 0);
+        $sukuBunga = (float) ($in['suku_bunga'] ?? 0);
+        $tgl = $in['tgl'] ?? date('Y-m-d');
+        $jam = $in['jam'] ?? date('H:i:s');
+        $kodeIntegrasi = (string) ($in['kode_integrasi'] ?? BtmSetting::get('kredit_kode_integrasi', '001'));
+        $nasabahId = (string) ($in['nasabah_id'] ?? '');
+
+        if ($jmlPinjaman <= 0) {
+            throw new BtmException('Jumlah pinjaman harus lebih dari 0.');
+        }
+        if ($jmlAngsuran < 1) {
+            throw new BtmException('Jumlah angsuran minimal 1.');
+        }
+        if ($sukuBunga < 0) {
+            throw new BtmException('Margin/suku bunga tidak boleh negatif.');
+        }
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $tgl)) {
+            throw new BtmException('Format tanggal harus YYYY-MM-DD.');
+        }
+
+        return LegacyLock::run(self::LOCK_TABLES, function () use ($nasabahId, $jmlPinjaman, $jmlAngsuran, $sukuBunga, $tgl, $jam, $kodeIntegrasi, $userId) {
+            $conn = DB::connection('legacy');
+
+            $nasabah = Nasabah::query()->where('nasabah_id', $nasabahId)->first();
+            if (! $nasabah) {
+                throw new BtmException("Nasabah {$nasabahId} tidak ditemukan.");
+            }
+
+            $integrasi = KreIntegrasi::query()->where('kode_integrasi', $kodeIntegrasi)->first();
+            if (! $integrasi) {
+                throw new BtmException("Kode integrasi {$kodeIntegrasi} tidak ditemukan di kre_integrasi.");
+            }
+
+            $kantor = BtmSetting::get('kode_kantor', '06');
+            $prefix = $kantor.'-001-';
+            $pos = strlen($prefix) + 1;
+            $max = (int) $conn->table('kredit')
+                ->where('no_rekening', 'like', $prefix.'%')
+                ->selectRaw("COALESCE(MAX(CAST(SUBSTRING(no_rekening, {$pos}) AS UNSIGNED)), 0) AS m")
+                ->value('m');
+            $noRek = $prefix.sprintf('%06d', $max + 1);
+
+            $jatuhTempo = date('Y-m-d', strtotime($tgl.' +'.$jmlAngsuran.' months'));
+
+            $kredit = new Kredit;
+            $kredit->no_rekening = $noRek;
+            $kredit->no_alternatif = '';
+            $kredit->nasabah_id = $nasabah->nasabah_id;
+            $kredit->jml_pinjaman = $jmlPinjaman;
+            $kredit->kode_integrasi = $integrasi->kode_integrasi;
+            $kredit->type_kredit = $integrasi->type_kredit_default ?: '400';
+            $kredit->satuan_waktu_angsuran = 'H';
+            $kredit->periode_angsuran = 1;
+            $kredit->jml_angsuran = $jmlAngsuran;
+            $kredit->suku_bunga_per_tahun = $sukuBunga;
+            $kredit->tgl_realisasi = $tgl;
+            $kredit->tgl_jatuh_tempo = $jatuhTempo;
+            $kredit->pokok_saldo_akhir = $jmlPinjaman;
+            $kredit->status = 1;
+            $kredit->kode_kantor = $kantor;
+            $kredit->userid = $userId;
+            $kredit->save();
+
+            $id = IdGenerator::next();
+            $nama = (string) $nasabah->nama_nasabah;
+            $keterangan = "Kode 100 - Pencairan Kredit Tunai a.n. {$nama}";
+
+            $conn->table('kretrans')->insert([
+                'kretrans_id' => $id,
+                'tgl_trans' => $tgl,
+                'no_rekening' => $noRek,
+                'my_kode_trans' => 100,
+                'kuitansi' => 'K-'.$id,
+                'angsuran_ke' => 0,
+                'pokok' => $jmlPinjaman,
+                'provisi' => 0,
+                'materai' => 0,
+                'premi' => 0,
+                'notariel' => 0,
+                'adm_lainnya' => 0,
+                'tabungan' => 0,
+                'keterangan' => LegacyText::cut($keterangan, 100),
+                'verifikasi' => '1',
+                'userid' => $userId,
+                'kode_trans' => '100',
+                'tob' => 'T',
+                'posted_to_gl' => 1,
+                'kode_kantor' => $kantor,
+                'suku_bunga' => $sukuBunga,
+                'jkw' => $jmlAngsuran,
+                'jam' => $jam,
+            ]);
+
+            $this->jurnal->post($id, 'KRE', $tgl, $keterangan, [
+                ['kode_perk' => $integrasi->kode_perk_kredit, 'debet' => $jmlPinjaman, 'kredit' => 0],
+                ['kode_perk' => BtmSetting::get('kas_perk_tunai', '1010101'), 'debet' => 0, 'kredit' => $jmlPinjaman],
+            ], $userId);
+
+            return $kredit->fresh();
+        });
+    }
+
+    public function angsuran(
+        string $noRekening,
+        float $pokok,
+        float $bunga,
+        float $denda,
+        string $tgl,
+        int $userId,
+        ?string $jam = null,
+    ): Kretrans {
+        $pokok = round($pokok, 2);
+        $bunga = round($bunga, 2);
+        $denda = round($denda, 2);
+
+        if ($pokok < 0 || $bunga < 0 || $denda < 0) {
+            throw new BtmException('Komponen angsuran tidak boleh negatif.');
+        }
+        if ($pokok + $bunga + $denda <= 0) {
+            throw new BtmException('Total angsuran harus lebih dari 0.');
+        }
+
+        return LegacyLock::run(self::LOCK_TABLES, function () use ($noRekening, $pokok, $bunga, $denda, $tgl, $userId, $jam) {
+            $conn = DB::connection('legacy');
+
+            $kredit = Kredit::query()->where('no_rekening', $noRekening)->first();
+            if (! $kredit) {
+                throw new BtmException("Rekening kredit {$noRekening} tidak ditemukan.");
+            }
+            if ((int) $kredit->status !== 1) {
+                throw RekeningTutupException::make($noRekening, 'kredit');
+            }
+
+            $sisa = (float) $kredit->pokok_saldo_akhir;
+            if ($pokok > $sisa + 0.005) {
+                throw AngsuranKelebihanException::make($pokok, $sisa);
+            }
+
+            $nasabah = Nasabah::query()->where('nasabah_id', $kredit->nasabah_id)->first();
+            $integrasi = KreIntegrasi::query()->where('kode_integrasi', $kredit->kode_integrasi)->first();
+            if (! $integrasi) {
+                throw new BtmException("Kode integrasi {$kredit->kode_integrasi} tidak ditemukan di kre_integrasi.");
+            }
+
+            $kantor = BtmSetting::get('kode_kantor', '06');
+            $angsuranKe = (int) $conn->table('kretrans')->where('no_rekening', $noRekening)->max('angsuran_ke') + 1;
+            $id = IdGenerator::next();
+            $nama = (string) ($nasabah?->nama_nasabah ?? '-');
+            $keterangan = "Angsuran Ke {$angsuranKe}, No Rek: {$noRekening}, {$nama}";
+
+            $conn->table('kretrans')->insert([
+                'kretrans_id' => $id,
+                'tgl_trans' => $tgl,
+                'no_rekening' => $noRekening,
+                'my_kode_trans' => 300,
+                'kuitansi' => 'K-'.$id,
+                'angsuran_ke' => $angsuranKe,
+                'pokok' => $pokok,
+                'bunga' => $bunga,
+                'denda' => $denda,
+                'provisi' => 0,
+                'materai' => 0,
+                'premi' => 0,
+                'notariel' => 0,
+                'adm_lainnya' => 0,
+                'tabungan' => 0,
+                'keterangan' => LegacyText::cut($keterangan, 100),
+                'verifikasi' => '1',
+                'userid' => $userId,
+                'kode_trans' => '300',
+                'tob' => 'T',
+                'posted_to_gl' => 1,
+                'kode_kantor' => $kantor,
+                'suku_bunga' => $kredit->suku_bunga_per_tahun,
+                'jkw' => $kredit->jml_angsuran,
+                'jam' => $jam ?? date('H:i:s'),
+            ]);
+
+            $sisaBaru = round(max(0, $sisa - $pokok), 2);
+            $update = ['pokok_saldo_akhir' => $sisaBaru];
+            if ($sisaBaru <= 0.005) {
+                $update['status'] = 2;
+                $update['tgl_lunas'] = $tgl;
+            }
+            $conn->table('kredit')->where('no_rekening', $noRekening)->update($update);
+
+            $total = round($pokok + $bunga + $denda, 2);
+            $rows = [
+                ['kode_perk' => BtmSetting::get('kas_perk_tunai', '1010101'), 'debet' => $total, 'kredit' => 0],
+            ];
+            if ($pokok > 0) {
+                $rows[] = ['kode_perk' => $integrasi->kode_perk_kredit, 'debet' => 0, 'kredit' => $pokok];
+            }
+            if ($bunga > 0) {
+                $rows[] = ['kode_perk' => $integrasi->kode_perk_bunga, 'debet' => 0, 'kredit' => $bunga];
+            }
+            if ($denda > 0) {
+                $rows[] = ['kode_perk' => $integrasi->kode_perk_denda, 'debet' => 0, 'kredit' => $denda];
+            }
+
+            $this->jurnal->post($id, 'KRE', $tgl, $keterangan, $rows, $userId);
+
+            return Kretrans::query()->find($id);
+        });
+    }
+}

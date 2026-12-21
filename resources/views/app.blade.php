@@ -22,11 +22,11 @@
         {{-- Inline style to set the HTML background color based on our theme in app.css --}}
         <style>
             html {
-                background-color: oklch(1 0 0);
+                background-color: oklch(0.9934 0.0017 174.535);
             }
 
             html.dark {
-                background-color: oklch(0.145 0 0);
+                background-color: oklch(0.1396 0.0125 174.6891);
             }
         </style>
 
@@ -44,5 +44,8 @@
     </head>
     <body class="font-sans antialiased">
         <x-inertia::app />
-    </body>
+    <!-- impeccable-live-start -->
+<script src="http://localhost:8400/live.js?token=f95d9168-4a5b-4182-84fc-531f20f5396f"></script>
+<!-- impeccable-live-end -->
+</body>
 </html>

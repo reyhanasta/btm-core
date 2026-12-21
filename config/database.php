@@ -64,6 +64,59 @@ return [
             ], fn ($value) => $value !== null) : [],
         ],
 
+        /*
+        |----------------------------------------------------------------------
+        | Legacy menggantikan koneksi DB lama (rengat / ussi-db) — baca/tulis.
+        | ATURAN KERAS:
+        |  1. JANGAN PERNAH DB::transaction() di koneksi ini — tabel MyISAM tidak
+        |     punya rollback. Atomicity pakai App\Legacy\LegacyLock (LOCK TABLES).
+        |  2. JANGAN pakai date-cast Carbon di model legacy — ada zero-date
+        |     (0000-00-00). Simpan/baca tanggal sebagai string Y-m-d.
+        |  3. Semua query harus kompatibel MySQL 5.7 (tanpa CTE/window function).
+        |  4. charset latin1: teks cp1252 dikonversi oleh App\Casts\LegacyTextCast.
+        |----------------------------------------------------------------------
+        */
+        'legacy' => [
+            'driver' => 'mysql',
+            'host' => env('DB_LEGACY_HOST', env('DB_HOST', '127.0.0.1')),
+            'port' => env('DB_LEGACY_PORT', env('DB_PORT', '3306')),
+            'database' => env('DB_LEGACY_DATABASE', 'rengat'),
+            'username' => env('DB_LEGACY_USERNAME', env('DB_USERNAME', 'root')),
+            'password' => env('DB_LEGACY_PASSWORD', env('DB_PASSWORD', '')),
+            'unix_socket' => env('DB_SOCKET', ''),
+            'charset' => 'latin1',
+            'collation' => 'latin1_swedish_ci',
+            'prefix' => '',
+            'prefix_indexes' => false,
+            'strict' => false,
+            'engine' => null,
+            'options' => extension_loaded('pdo_mysql') ? array_filter([
+                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                PDO::ATTR_CASE => PDO::CASE_LOWER, // nama kolom legacy huruf besar → attribute Eloquent huruf kecil
+            ], fn ($value) => $value !== null) : [],
+        ],
+
+        // rengat_sys / ussi_sys — read-only (sys_mysysid, sys_daftar_menu, dst.)
+        'sys' => [
+            'driver' => 'mysql',
+            'host' => env('DB_SYS_HOST', env('DB_LEGACY_HOST', env('DB_HOST', '127.0.0.1'))),
+            'port' => env('DB_SYS_PORT', env('DB_LEGACY_PORT', env('DB_PORT', '3306'))),
+            'database' => env('DB_SYS_DATABASE', 'rengat_sys'),
+            'username' => env('DB_SYS_USERNAME', env('DB_LEGACY_USERNAME', env('DB_USERNAME', 'root'))),
+            'password' => env('DB_SYS_PASSWORD', env('DB_LEGACY_PASSWORD', env('DB_PASSWORD', ''))),
+            'unix_socket' => env('DB_SOCKET', ''),
+            'charset' => 'latin1',
+            'collation' => 'latin1_swedish_ci',
+            'prefix' => '',
+            'prefix_indexes' => false,
+            'strict' => false,
+            'engine' => null,
+            'options' => extension_loaded('pdo_mysql') ? array_filter([
+                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                PDO::ATTR_CASE => PDO::CASE_LOWER,
+            ], fn ($value) => $value !== null) : [],
+        ],
+
         'mariadb' => [
             'driver' => 'mariadb',
             'url' => env('DB_URL'),

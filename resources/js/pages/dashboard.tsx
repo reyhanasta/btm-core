@@ -1,25 +1,122 @@
-import { Head } from '@inertiajs/react';
-import { PlaceholderPattern } from '@/components/ui/placeholder-pattern';
-import { dashboard } from '@/routes';
+import { Head, Link } from '@inertiajs/react';
+import { Flash } from '@/components/btm';
+import { rupiah, tanggal } from '@/lib/btm';
 
-export default function Dashboard() {
+type Stats = {
+    saldo_kas: number;
+    total_tabungan: number;
+    outstanding_kredit: number;
+    jumlah_nasabah: number;
+    rekening_tabungan_aktif: number;
+    kredit_aktif: number;
+    transaksi_hari_ini: { total: number; TAB: number; KRE: number };
+};
+
+function StatCard({
+    label,
+    value,
+    sub,
+}: {
+    label: string;
+    value: string;
+    sub?: string;
+}) {
+    return (
+        <div className="rounded-xl border bg-card p-4 shadow-xs">
+            <div className="text-xs tracking-wide text-muted-foreground uppercase">
+                {label}
+            </div>
+            <div className="mt-1 text-xl font-semibold tabular-nums">
+                {value}
+            </div>
+            {sub && (
+                <div className="mt-1 text-xs text-muted-foreground">{sub}</div>
+            )}
+        </div>
+    );
+}
+
+export default function Dashboard({
+    stats,
+    hariIni,
+}: {
+    stats: Stats;
+    hariIni: string;
+}) {
     return (
         <>
             <Head title="Dashboard" />
-            <div className="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
-                <div className="grid auto-rows-min gap-4 md:grid-cols-3">
-                    <div className="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                        <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                    </div>
-                    <div className="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                        <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                    </div>
-                    <div className="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                        <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                    </div>
+            <div className="p-4">
+                <Flash />
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                    <h1 className="text-xl font-semibold">Dashboard</h1>
+                    <span className="text-sm text-muted-foreground">
+                        Per {tanggal(hariIni)}
+                    </span>
                 </div>
-                <div className="relative min-h-[100vh] flex-1 overflow-hidden rounded-xl border border-sidebar-border/70 md:min-h-min dark:border-sidebar-border">
-                    <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
+
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <StatCard
+                        label="Saldo Kas (1010101+1010102)"
+                        value={rupiah(stats.saldo_kas)}
+                    />
+                    <StatCard
+                        label="Total Tabungan Aktif"
+                        value={rupiah(stats.total_tabungan)}
+                        sub={`${stats.rekening_tabungan_aktif} rekening`}
+                    />
+                    <StatCard
+                        label="Outstanding Pembiayaan"
+                        value={rupiah(stats.outstanding_kredit)}
+                        sub={`${stats.kredit_aktif} rekening aktif`}
+                    />
+                    <StatCard
+                        label="Transaksi Hari Ini"
+                        value={String(stats.transaksi_hari_ini.total)}
+                        sub={`TAB ${stats.transaksi_hari_ini.TAB} · KRE ${stats.transaksi_hari_ini.KRE}`}
+                    />
+                </div>
+
+                <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <Link
+                        href="/nasabah"
+                        className="rounded-xl border bg-card p-4 text-sm shadow-xs hover:bg-accent"
+                    >
+                        <div className="font-medium">Nasabah</div>
+                        <div className="mt-1 text-2xl font-semibold tabular-nums">
+                            {stats.jumlah_nasabah.toLocaleString('id-ID')}
+                        </div>
+                        <div className="mt-1 text-xs text-muted-foreground">
+                            Data master CIF
+                        </div>
+                    </Link>
+                    <Link
+                        href="/tabungan"
+                        className="rounded-xl border bg-card p-4 text-sm shadow-xs hover:bg-accent"
+                    >
+                        <div className="font-medium">Tabungan</div>
+                        <div className="mt-2 text-xs text-muted-foreground">
+                            Rekening, setoran, penarikan, transfer
+                        </div>
+                    </Link>
+                    <Link
+                        href="/kredit"
+                        className="rounded-xl border bg-card p-4 text-sm shadow-xs hover:bg-accent"
+                    >
+                        <div className="font-medium">Pembiayaan</div>
+                        <div className="mt-2 text-xs text-muted-foreground">
+                            Realisasi, angsuran, pelunasan
+                        </div>
+                    </Link>
+                    <Link
+                        href="/gl/neraca-percobaan"
+                        className="rounded-xl border bg-card p-4 text-sm shadow-xs hover:bg-accent"
+                    >
+                        <div className="font-medium">Akuntansi (GL)</div>
+                        <div className="mt-2 text-xs text-muted-foreground">
+                            Neraca percobaan, buku besar, jurnal
+                        </div>
+                    </Link>
                 </div>
             </div>
         </>
@@ -27,10 +124,5 @@ export default function Dashboard() {
 }
 
 Dashboard.layout = {
-    breadcrumbs: [
-        {
-            title: 'Dashboard',
-            href: dashboard(),
-        },
-    ],
+    breadcrumbs: [{ title: 'Dashboard', href: '/dashboard' }],
 };
