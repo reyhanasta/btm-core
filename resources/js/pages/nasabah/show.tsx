@@ -56,7 +56,7 @@ export default function NasabahShow({ nasabah }: { nasabah: Nasabah }) {
                             </Link>
                             <Link
                                 href={`/kredit/create?nasabah_id=${nasabah.nasabah_id}`}
-                                className={btnPrimary}
+                                className={btnSecondary}
                             >
                                 Realisasi Kredit
                             </Link>
@@ -135,11 +135,24 @@ export default function NasabahShow({ nasabah }: { nasabah: Nasabah }) {
                     <table className="w-full text-sm">
                         <thead className="bg-muted/50 text-left">
                             <tr>
-                                <th className="px-3 py-2">No. Rekening</th>
-                                <th className="px-3 py-2">Produk</th>
-                                <th className="px-3 py-2 text-right">Saldo</th>
-                                <th className="px-3 py-2">Status</th>
-                                <th className="px-3 py-2">Dibuka</th>
+                                <th scope="col" className="px-3 py-2">
+                                    No. Rekening
+                                </th>
+                                <th scope="col" className="px-3 py-2">
+                                    Produk
+                                </th>
+                                <th
+                                    scope="col"
+                                    className="px-3 py-2 text-right"
+                                >
+                                    Saldo
+                                </th>
+                                <th scope="col" className="px-3 py-2">
+                                    Status
+                                </th>
+                                <th scope="col" className="px-3 py-2">
+                                    Dibuka
+                                </th>
                             </tr>
                         </thead>
                         <tbody>
@@ -173,7 +186,7 @@ export default function NasabahShow({ nasabah }: { nasabah: Nasabah }) {
                                 <tr>
                                     <td
                                         colSpan={5}
-                                        className="px-3 py-4 text-center text-muted-foreground"
+                                        className="px-3 py-6 text-center text-muted-foreground"
                                     >
                                         Belum ada rekening tabungan.
                                     </td>
@@ -190,13 +203,27 @@ export default function NasabahShow({ nasabah }: { nasabah: Nasabah }) {
                     <table className="w-full text-sm">
                         <thead className="bg-muted/50 text-left">
                             <tr>
-                                <th className="px-3 py-2">No. Rekening</th>
-                                <th className="px-3 py-2 text-right">Plafon</th>
-                                <th className="px-3 py-2 text-right">
+                                <th scope="col" className="px-3 py-2">
+                                    No. Rekening
+                                </th>
+                                <th
+                                    scope="col"
+                                    className="px-3 py-2 text-right"
+                                >
+                                    Plafon
+                                </th>
+                                <th
+                                    scope="col"
+                                    className="px-3 py-2 text-right"
+                                >
                                     Sisa Pokok
                                 </th>
-                                <th className="px-3 py-2">Status</th>
-                                <th className="px-3 py-2">Realisasi</th>
+                                <th scope="col" className="px-3 py-2">
+                                    Status
+                                </th>
+                                <th scope="col" className="px-3 py-2">
+                                    Realisasi
+                                </th>
                             </tr>
                         </thead>
                         <tbody>
@@ -230,7 +257,7 @@ export default function NasabahShow({ nasabah }: { nasabah: Nasabah }) {
                                 <tr>
                                     <td
                                         colSpan={5}
-                                        className="px-3 py-4 text-center text-muted-foreground"
+                                        className="px-3 py-6 text-center text-muted-foreground"
                                     >
                                         Belum ada rekening pembiayaan.
                                     </td>

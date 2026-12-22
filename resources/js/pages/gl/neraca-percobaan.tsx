@@ -51,16 +51,40 @@ export default function NeracaPercobaan({ rows }: { rows: Row[] }) {
                     <table className="w-full text-sm">
                         <thead className="bg-muted/50 text-left">
                             <tr>
-                                <th className="px-3 py-2">Kode</th>
-                                <th className="px-3 py-2">Nama Akun</th>
-                                <th className="px-3 py-2">Tipe</th>
-                                <th className="px-3 py-2">Normal</th>
-                                <th className="px-3 py-2 text-right">
+                                <th scope="col" className="px-3 py-2">
+                                    Kode
+                                </th>
+                                <th scope="col" className="px-3 py-2">
+                                    Nama Akun
+                                </th>
+                                <th scope="col" className="px-3 py-2">
+                                    Tipe
+                                </th>
+                                <th scope="col" className="px-3 py-2">
+                                    Normal
+                                </th>
+                                <th
+                                    scope="col"
+                                    className="px-3 py-2 text-right"
+                                >
                                     Saldo Awal
                                 </th>
-                                <th className="px-3 py-2 text-right">Debet</th>
-                                <th className="px-3 py-2 text-right">Kredit</th>
-                                <th className="px-3 py-2 text-right">
+                                <th
+                                    scope="col"
+                                    className="px-3 py-2 text-right"
+                                >
+                                    Debet
+                                </th>
+                                <th
+                                    scope="col"
+                                    className="px-3 py-2 text-right"
+                                >
+                                    Kredit
+                                </th>
+                                <th
+                                    scope="col"
+                                    className="px-3 py-2 text-right"
+                                >
                                     Saldo Akhir
                                 </th>
                             </tr>
@@ -118,6 +142,16 @@ export default function NeracaPercobaan({ rows }: { rows: Row[] }) {
                                     </td>
                                 </tr>
                             ))}
+                            {rows.length === 0 && (
+                                <tr>
+                                    <td
+                                        colSpan={8}
+                                        className="px-3 py-6 text-center text-muted-foreground"
+                                    >
+                                        Tidak ada akun ditemukan.
+                                    </td>
+                                </tr>
+                            )}
                         </tbody>
                     </table>
                 </div>

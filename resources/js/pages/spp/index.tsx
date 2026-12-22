@@ -4,6 +4,7 @@ import {
     PageTitle,
     Pagination,
     btnPrimary,
+    inputClass,
 } from '@/components/btm';
 import { rupiah, tanggal, useAuthUser, type Paginated } from '@/lib/btm';
 
@@ -16,7 +17,13 @@ type Item = {
     plafon: string | number;
 };
 
-export default function SppIndex({ spps }: { spps: Paginated<Item> }) {
+export default function SppIndex({
+    spps,
+    filters,
+}: {
+    spps: Paginated<Item>;
+    filters?: { q?: string };
+}) {
     const user = useAuthUser();
     const canManage = user?.permissions?.includes('spp.manage') ?? false;
 
@@ -36,16 +43,57 @@ export default function SppIndex({ spps }: { spps: Paginated<Item> }) {
                     }
                 />
 
+                <form
+                    method="get"
+                    action="/spp"
+                    className="mb-4 flex flex-wrap gap-2"
+                >
+                    <input
+                        name="q"
+                        aria-label="Cari SPP"
+                        defaultValue={filters?.q ?? ''}
+                        placeholder="Cari no. aqad / nama pihak / jenis…"
+                        className={inputClass + ' max-w-sm'}
+                    />
+                    <button type="submit" className={btnPrimary}>
+                        Cari
+                    </button>
+                    {filters?.q && (
+                        <Link
+                            href="/spp"
+                            preserveScroll
+                            className="self-center text-sm text-muted-foreground underline"
+                        >
+                            Reset
+                        </Link>
+                    )}
+                </form>
+
                 <div className="overflow-x-auto rounded-xl border">
                     <table className="w-full text-sm">
                         <thead className="bg-muted/50 text-left">
                             <tr>
-                                <th className="px-3 py-2">No. Aqad</th>
-                                <th className="px-3 py-2">Debitur</th>
-                                <th className="px-3 py-2">Jenis</th>
-                                <th className="px-3 py-2">Tgl Cair</th>
-                                <th className="px-3 py-2 text-right">Plafon</th>
-                                <th className="px-3 py-2">Aksi</th>
+                                <th scope="col" className="px-3 py-2">
+                                    No. Aqad
+                                </th>
+                                <th scope="col" className="px-3 py-2">
+                                    Debitur
+                                </th>
+                                <th scope="col" className="px-3 py-2">
+                                    Jenis
+                                </th>
+                                <th scope="col" className="px-3 py-2">
+                                    Tgl Cair
+                                </th>
+                                <th
+                                    scope="col"
+                                    className="px-3 py-2 text-right"
+                                >
+                                    Plafon
+                                </th>
+                                <th scope="col" className="px-3 py-2">
+                                    Aksi
+                                </th>
                             </tr>
                         </thead>
                         <tbody>
@@ -87,6 +135,7 @@ export default function SppIndex({ spps }: { spps: Paginated<Item> }) {
                                             <Link
                                                 href={`/spp/${s.id}/pdf`}
                                                 target="_blank"
+                                                rel="noopener noreferrer"
                                                 className="text-primary underline"
                                             >
                                                 Cetak PDF

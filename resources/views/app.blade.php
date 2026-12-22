@@ -44,8 +44,6 @@
     </head>
     <body class="font-sans antialiased">
         <x-inertia::app />
-    <!-- impeccable-live-start -->
-<script src="http://localhost:8400/live.js?token=f95d9168-4a5b-4182-84fc-531f20f5396f"></script>
-<!-- impeccable-live-end -->
+
 </body>
 </html>

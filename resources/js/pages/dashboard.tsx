@@ -80,7 +80,7 @@ export default function Dashboard({
                 <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <Link
                         href="/nasabah"
-                        className="rounded-xl border bg-card p-4 text-sm shadow-xs hover:bg-accent"
+                        className="rounded-xl border bg-card p-4 text-sm shadow-xs hover:bg-accent focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                     >
                         <div className="font-medium">Nasabah</div>
                         <div className="mt-1 text-2xl font-semibold tabular-nums">
@@ -92,7 +92,7 @@ export default function Dashboard({
                     </Link>
                     <Link
                         href="/tabungan"
-                        className="rounded-xl border bg-card p-4 text-sm shadow-xs hover:bg-accent"
+                        className="rounded-xl border bg-card p-4 text-sm shadow-xs hover:bg-accent focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                     >
                         <div className="font-medium">Tabungan</div>
                         <div className="mt-2 text-xs text-muted-foreground">
@@ -101,7 +101,7 @@ export default function Dashboard({
                     </Link>
                     <Link
                         href="/kredit"
-                        className="rounded-xl border bg-card p-4 text-sm shadow-xs hover:bg-accent"
+                        className="rounded-xl border bg-card p-4 text-sm shadow-xs hover:bg-accent focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                     >
                         <div className="font-medium">Pembiayaan</div>
                         <div className="mt-2 text-xs text-muted-foreground">
@@ -110,7 +110,7 @@ export default function Dashboard({
                     </Link>
                     <Link
                         href="/gl/neraca-percobaan"
-                        className="rounded-xl border bg-card p-4 text-sm shadow-xs hover:bg-accent"
+                        className="rounded-xl border bg-card p-4 text-sm shadow-xs hover:bg-accent focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                     >
                         <div className="font-medium">Akuntansi (GL)</div>
                         <div className="mt-2 text-xs text-muted-foreground">

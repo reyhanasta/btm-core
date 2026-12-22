@@ -72,6 +72,7 @@ export default function TabunganCreate({
                         >
                             <input
                                 name="nasabah_q"
+                                aria-label="Cari nasabah"
                                 defaultValue={nasabahQ}
                                 placeholder="Cari nama / ID nasabah…"
                                 className={inputClass + ' max-w-sm'}
@@ -81,17 +82,34 @@ export default function TabunganCreate({
                             </button>
                         </form>
 
-                        {results.length > 0 && (
+                        {(nasabahQ || results.length > 0) && (
                             <div className="overflow-x-auto rounded-xl border">
                                 <table className="w-full text-sm">
                                     <thead className="bg-muted/50 text-left">
                                         <tr>
-                                            <th className="px-3 py-2">ID</th>
-                                            <th className="px-3 py-2">Nama</th>
-                                            <th className="px-3 py-2">
+                                            <th
+                                                scope="col"
+                                                className="px-3 py-2"
+                                            >
+                                                ID
+                                            </th>
+                                            <th
+                                                scope="col"
+                                                className="px-3 py-2"
+                                            >
+                                                Nama
+                                            </th>
+                                            <th
+                                                scope="col"
+                                                className="px-3 py-2"
+                                            >
                                                 Alamat
                                             </th>
-                                            <th className="px-3 py-2"></th>
+                                            <th
+                                                scope="col"
+                                                aria-label="Aksi"
+                                                className="px-3 py-2"
+                                            />
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -119,6 +137,16 @@ export default function TabunganCreate({
                                                 </td>
                                             </tr>
                                         ))}
+                                        {results.length === 0 && (
+                                            <tr>
+                                                <td
+                                                    colSpan={4}
+                                                    className="px-3 py-6 text-center text-muted-foreground"
+                                                >
+                                                    Nasabah tidak ditemukan.
+                                                </td>
+                                            </tr>
+                                        )}
                                     </tbody>
                                 </table>
                             </div>
@@ -134,7 +162,10 @@ export default function TabunganCreate({
 
                         <div className="rounded-xl border bg-card p-4 text-sm">
                             <div className="font-medium">
-                                {selected.nasabah_id} — {selected.nama_nasabah}
+                                <span className="font-mono">
+                                    {selected.nasabah_id}
+                                </span>{' '}
+                                — {selected.nama_nasabah}
                             </div>
                             <div className="text-muted-foreground">
                                 {selected.alamat ?? '-'}

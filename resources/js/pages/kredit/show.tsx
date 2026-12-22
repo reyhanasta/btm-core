@@ -68,6 +68,10 @@ export default function KreditShow({
         e.preventDefault();
         form.post(`/kredit/${kredit.no_rekening}/angsuran`, {
             preserveScroll: true,
+            onSuccess: () => {
+                form.reset('pokok', 'bunga', 'denda');
+                form.clearErrors();
+            },
         });
     };
 
@@ -222,11 +226,13 @@ export default function KreditShow({
                         </div>
                         <p className="mt-2 text-xs text-muted-foreground">
                             Total bayar:{' '}
-                            <span className="font-medium">
+                            <span className="font-medium tabular-nums">
                                 {rupiah(
-                                    Number(data.pokok || 0) +
-                                        Number(data.bunga || 0) +
-                                        Number(data.denda || 0),
+                                    [data.pokok, data.bunga, data.denda]
+                                        .map((v) =>
+                                            Math.round(Number(v || 0) * 100),
+                                        )
+                                        .reduce((a, b) => a + b, 0) / 100,
                                 )}
                             </span>
                             . Isi pokok = sisa pokok (
@@ -247,15 +253,45 @@ export default function KreditShow({
                     <table className="w-full text-sm">
                         <thead className="bg-muted/50 text-left">
                             <tr>
-                                <th className="px-3 py-2">Tanggal</th>
-                                <th className="px-3 py-2">Kode</th>
-                                <th className="px-3 py-2">Jenis</th>
-                                <th className="px-3 py-2 text-right">Ke</th>
-                                <th className="px-3 py-2 text-right">Pokok</th>
-                                <th className="px-3 py-2 text-right">Margin</th>
-                                <th className="px-3 py-2 text-right">Denda</th>
-                                <th className="px-3 py-2">Keterangan</th>
-                                <th className="px-3 py-2">Kuitansi</th>
+                                <th scope="col" className="px-3 py-2">
+                                    Tanggal
+                                </th>
+                                <th scope="col" className="px-3 py-2">
+                                    Kode
+                                </th>
+                                <th scope="col" className="px-3 py-2">
+                                    Jenis
+                                </th>
+                                <th
+                                    scope="col"
+                                    className="px-3 py-2 text-right"
+                                >
+                                    Ke
+                                </th>
+                                <th
+                                    scope="col"
+                                    className="px-3 py-2 text-right"
+                                >
+                                    Pokok
+                                </th>
+                                <th
+                                    scope="col"
+                                    className="px-3 py-2 text-right"
+                                >
+                                    Margin
+                                </th>
+                                <th
+                                    scope="col"
+                                    className="px-3 py-2 text-right"
+                                >
+                                    Denda
+                                </th>
+                                <th scope="col" className="px-3 py-2">
+                                    Keterangan
+                                </th>
+                                <th scope="col" className="px-3 py-2">
+                                    Kuitansi
+                                </th>
                             </tr>
                         </thead>
                         <tbody>
@@ -294,7 +330,8 @@ export default function KreditShow({
                                         <Link
                                             href={`/kuitansi/kre/${t.kretrans_id}`}
                                             target="_blank"
-                                            className="text-primary underline"
+                                            rel="noopener noreferrer"
+                                            className="font-mono text-primary underline"
                                         >
                                             {t.kuitansi || 'cetak'}
                                         </Link>

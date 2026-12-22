@@ -42,6 +42,14 @@ export default function NasabahEdit({
     );
 }
 
-NasabahEdit.layout = {
-    breadcrumbs: [{ title: 'Nasabah', href: '/nasabah' }],
-};
+NasabahEdit.layout = ({
+    nasabah,
+}: {
+    nasabah: Nasabah;
+    refs: NasabahRefs;
+}) => ({
+    breadcrumbs: [
+        { title: 'Nasabah', href: '/nasabah' },
+        { title: 'Edit', href: `/nasabah/${nasabah.nasabah_id}/edit` },
+    ],
+});

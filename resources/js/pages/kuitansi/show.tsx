@@ -29,7 +29,7 @@ export default function KuitansiShow({
             <Head title={`Kuitansi ${kuitansi.no_kuitansi}`} />
             <div className="min-h-screen bg-white text-black">
                 <div className="mx-auto max-w-2xl p-6 text-sm text-black">
-                    <div className="mb-4 flex items-start justify-between border-b-2 border-black pb-3">
+                    <div className="mb-4 flex flex-wrap items-start justify-between gap-2 border-b-2 border-black pb-3">
                         <div>
                             <div className="text-lg font-bold uppercase">
                                 {lembaga.nama}
@@ -47,13 +47,17 @@ export default function KuitansiShow({
                         </div>
                     </div>
 
-                    <div className="mb-3 grid grid-cols-2 gap-2">
+                    <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2 print:grid-cols-2">
                         <div>
                             <div className="text-xs text-neutral-500">
                                 Telah terima dari / Nama
                             </div>
                             <div className="font-medium">
-                                {kuitansi.nama} ({kuitansi.no_rekening})
+                                {kuitansi.nama} (
+                                <span className="font-mono">
+                                    {kuitansi.no_rekening}
+                                </span>
+                                )
                             </div>
                         </div>
                         <div className="text-right">
@@ -80,8 +84,12 @@ export default function KuitansiShow({
                     <table className="mb-3 w-full border-collapse">
                         <thead>
                             <tr className="border-b border-black text-left">
-                                <th className="py-1">Rincian</th>
-                                <th className="py-1 text-right">Jumlah</th>
+                                <th scope="col" className="py-1">
+                                    Rincian
+                                </th>
+                                <th scope="col" className="py-1 text-right">
+                                    Jumlah
+                                </th>
                             </tr>
                         </thead>
                         <tbody>

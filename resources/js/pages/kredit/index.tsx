@@ -51,12 +51,14 @@ export default function KreditIndex({
                 >
                     <input
                         name="q"
+                        aria-label="Cari pembiayaan"
                         defaultValue={filters.q}
                         placeholder="Cari no. rekening / nama nasabah…"
                         className={inputClass + ' max-w-sm'}
                     />
                     <select
                         name="status"
+                        aria-label="Status"
                         defaultValue={filters.status ?? ''}
                         className={inputClass + ' max-w-[160px]'}
                     >
@@ -67,21 +69,48 @@ export default function KreditIndex({
                     <button type="submit" className={btnPrimary}>
                         Cari
                     </button>
+                    {filters.q && (
+                        <Link
+                            href="/kredit"
+                            preserveScroll
+                            className="self-center text-sm text-muted-foreground underline"
+                        >
+                            Reset
+                        </Link>
+                    )}
                 </form>
 
                 <div className="overflow-x-auto rounded-xl border">
                     <table className="w-full text-sm">
                         <thead className="bg-muted/50 text-left">
                             <tr>
-                                <th className="px-3 py-2">No. Rekening</th>
-                                <th className="px-3 py-2">Nasabah</th>
-                                <th className="px-3 py-2">Integrasi</th>
-                                <th className="px-3 py-2 text-right">Plafon</th>
-                                <th className="px-3 py-2 text-right">
+                                <th scope="col" className="px-3 py-2">
+                                    No. Rekening
+                                </th>
+                                <th scope="col" className="px-3 py-2">
+                                    Nasabah
+                                </th>
+                                <th scope="col" className="px-3 py-2">
+                                    Integrasi
+                                </th>
+                                <th
+                                    scope="col"
+                                    className="px-3 py-2 text-right"
+                                >
+                                    Plafon
+                                </th>
+                                <th
+                                    scope="col"
+                                    className="px-3 py-2 text-right"
+                                >
                                     Sisa Pokok
                                 </th>
-                                <th className="px-3 py-2">Status</th>
-                                <th className="px-3 py-2">Realisasi</th>
+                                <th scope="col" className="px-3 py-2">
+                                    Status
+                                </th>
+                                <th scope="col" className="px-3 py-2">
+                                    Realisasi
+                                </th>
                             </tr>
                         </thead>
                         <tbody>

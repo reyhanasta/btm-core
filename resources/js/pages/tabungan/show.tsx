@@ -1,6 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import {
     Flash,
+    Field,
     FormError,
     PageTitle,
     Pagination,
@@ -69,10 +70,9 @@ export default function TabunganShow({
         nominal: '',
     });
 
-    const btmError =
-        (setor.errors as Record<string, string>).btm ??
-        (tarik.errors as Record<string, string>).btm ??
-        (transfer.errors as Record<string, string>).btm;
+    const setorError = (setor.errors as Record<string, string>).btm;
+    const tarikError = (tarik.errors as Record<string, string>).btm;
+    const transferError = (transfer.errors as Record<string, string>).btm;
 
     return (
         <>
@@ -87,8 +87,6 @@ export default function TabunganShow({
                         </Link>
                     }
                 />
-
-                <FormError error={btmError} />
 
                 <div className="mb-4 grid gap-3 rounded-xl border bg-card p-4 text-sm sm:grid-cols-4">
                     <div>
@@ -174,18 +172,24 @@ export default function TabunganShow({
                             <div className="mb-2 font-medium">
                                 Setoran Tunai
                             </div>
-                            <input
-                                type="number"
-                                min="0.01"
-                                step="0.01"
-                                value={setor.data.nominal}
-                                onChange={(e) =>
-                                    setor.setData('nominal', e.target.value)
-                                }
-                                placeholder="Nominal"
-                                className={inputClass}
-                                required
-                            />
+                            <FormError error={setorError} />
+                            <Field
+                                label="Nominal setoran"
+                                error={setor.errors.nominal}
+                            >
+                                <input
+                                    type="number"
+                                    min="0.01"
+                                    step="0.01"
+                                    value={setor.data.nominal}
+                                    onChange={(e) =>
+                                        setor.setData('nominal', e.target.value)
+                                    }
+                                    placeholder="Nominal"
+                                    className={inputClass}
+                                    required
+                                />
+                            </Field>
                             <button
                                 type="submit"
                                 className={btnPrimary + ' mt-2 w-full'}
@@ -211,18 +215,24 @@ export default function TabunganShow({
                             <div className="mb-2 font-medium">
                                 Penarikan Tunai
                             </div>
-                            <input
-                                type="number"
-                                min="0.01"
-                                step="0.01"
-                                value={tarik.data.nominal}
-                                onChange={(e) =>
-                                    tarik.setData('nominal', e.target.value)
-                                }
-                                placeholder="Nominal"
-                                className={inputClass}
-                                required
-                            />
+                            <FormError error={tarikError} />
+                            <Field
+                                label="Nominal penarikan"
+                                error={tarik.errors.nominal}
+                            >
+                                <input
+                                    type="number"
+                                    min="0.01"
+                                    step="0.01"
+                                    value={tarik.data.nominal}
+                                    onChange={(e) =>
+                                        tarik.setData('nominal', e.target.value)
+                                    }
+                                    placeholder="Nominal"
+                                    className={inputClass}
+                                    required
+                                />
+                            </Field>
                             <button
                                 type="submit"
                                 className={btnSecondary + ' mt-2 w-full'}
@@ -237,6 +247,11 @@ export default function TabunganShow({
                                 e.preventDefault();
                                 transfer.post('/tabungan/transfer', {
                                     preserveScroll: true,
+                                    onSuccess: () =>
+                                        transfer.reset(
+                                            'ke_rekening',
+                                            'nominal',
+                                        ),
                                 });
                             }}
                             className="rounded-xl border bg-card p-4"
@@ -244,30 +259,53 @@ export default function TabunganShow({
                             <div className="mb-2 font-medium">
                                 Transfer OB ke Rekening Lain
                             </div>
-                            <input
-                                value={transfer.data.ke_rekening}
-                                onChange={(e) =>
-                                    transfer.setData(
-                                        'ke_rekening',
-                                        e.target.value,
-                                    )
-                                }
-                                placeholder="No. rekening tujuan (06-100-…)"
-                                className={inputClass}
-                                required
-                            />
-                            <input
-                                type="number"
-                                min="0.01"
-                                step="0.01"
-                                value={transfer.data.nominal}
-                                onChange={(e) =>
-                                    transfer.setData('nominal', e.target.value)
-                                }
-                                placeholder="Nominal"
-                                className={inputClass + ' mt-2'}
-                                required
-                            />
+                            <FormError error={transferError} />
+                            <div className="space-y-2">
+                                <Field
+                                    label="No. rekening tujuan"
+                                    error={
+                                        (
+                                            transfer.errors as Record<
+                                                string,
+                                                string
+                                            >
+                                        ).ke_rekening
+                                    }
+                                >
+                                    <input
+                                        value={transfer.data.ke_rekening}
+                                        onChange={(e) =>
+                                            transfer.setData(
+                                                'ke_rekening',
+                                                e.target.value,
+                                            )
+                                        }
+                                        placeholder="No. rekening tujuan (06-100-…)"
+                                        className={inputClass}
+                                        required
+                                    />
+                                </Field>
+                                <Field
+                                    label="Nominal transfer"
+                                    error={transfer.errors.nominal}
+                                >
+                                    <input
+                                        type="number"
+                                        min="0.01"
+                                        step="0.01"
+                                        value={transfer.data.nominal}
+                                        onChange={(e) =>
+                                            transfer.setData(
+                                                'nominal',
+                                                e.target.value,
+                                            )
+                                        }
+                                        placeholder="Nominal"
+                                        className={inputClass}
+                                        required
+                                    />
+                                </Field>
+                            </div>
                             <button
                                 type="submit"
                                 className={btnSecondary + ' mt-2 w-full'}
@@ -284,14 +322,36 @@ export default function TabunganShow({
                     <table className="w-full text-sm">
                         <thead className="bg-muted/50 text-left">
                             <tr>
-                                <th className="px-3 py-2">Tanggal</th>
-                                <th className="px-3 py-2">Kode</th>
-                                <th className="px-3 py-2">Jenis</th>
-                                <th className="px-3 py-2">Keterangan</th>
-                                <th className="px-3 py-2">TOB</th>
-                                <th className="px-3 py-2 text-right">Pokok</th>
-                                <th className="px-3 py-2 text-right">Adm</th>
-                                <th className="px-3 py-2">Kuitansi</th>
+                                <th scope="col" className="px-3 py-2">
+                                    Tanggal
+                                </th>
+                                <th scope="col" className="px-3 py-2">
+                                    Kode
+                                </th>
+                                <th scope="col" className="px-3 py-2">
+                                    Jenis
+                                </th>
+                                <th scope="col" className="px-3 py-2">
+                                    Keterangan
+                                </th>
+                                <th scope="col" className="px-3 py-2">
+                                    TOB
+                                </th>
+                                <th
+                                    scope="col"
+                                    className="px-3 py-2 text-right"
+                                >
+                                    Pokok
+                                </th>
+                                <th
+                                    scope="col"
+                                    className="px-3 py-2 text-right"
+                                >
+                                    Adm
+                                </th>
+                                <th scope="col" className="px-3 py-2">
+                                    Kuitansi
+                                </th>
                             </tr>
                         </thead>
                         <tbody>
@@ -341,7 +401,8 @@ export default function TabunganShow({
                                         <Link
                                             href={`/kuitansi/tab/${m.tabtrans_id}`}
                                             target="_blank"
-                                            className="text-primary underline"
+                                            rel="noopener noreferrer"
+                                            className="font-mono text-primary underline"
                                         >
                                             {m.kuitansi || 'cetak'}
                                         </Link>

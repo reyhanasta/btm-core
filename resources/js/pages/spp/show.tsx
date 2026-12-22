@@ -40,10 +40,18 @@ export default function SppShow({ spp }: { spp: Spp }) {
         num(spp.pendapatan_murabaah) +
         biayaTotal;
 
-    const row = (label: string, value: React.ReactNode) => (
+    const row = (label: string, value: React.ReactNode, money = false) => (
         <div>
             <div className="text-muted-foreground">{label}</div>
-            <div className="font-medium">{value}</div>
+            <div
+                className={
+                    money
+                        ? 'text-right font-medium tabular-nums'
+                        : 'font-medium'
+                }
+            >
+                {value}
+            </div>
         </div>
     );
 
@@ -63,6 +71,7 @@ export default function SppShow({ spp }: { spp: Spp }) {
                             <Link
                                 href={`/spp/${spp.id}/pdf`}
                                 target="_blank"
+                                rel="noopener noreferrer"
                                 className={btnPrimary}
                             >
                                 Cetak PDF
@@ -77,29 +86,38 @@ export default function SppShow({ spp }: { spp: Spp }) {
                         {row('Nama Pihak 2', spp.nama_pihak_2)}
                         {row('Nama Pihak 3', spp.nama_pihak_3)}
                         {row('Nama Pihak 4', spp.nama_pihak_4)}
-                        {row('Nomor Aqad', spp.no_akad)}
+                        {row(
+                            'Nomor Aqad',
+                            <span className="font-mono">{spp.no_akad}</span>,
+                        )}
                         {row('Jenis Pembiayaan', spp.payment_type)}
                         {row(
                             'Tanggal Pencairan',
                             tanggal(spp.tanggal_pencairan?.slice(0, 10)),
                         )}
-                        {row('Plafon', rupiah(spp.plafon))}
-                        {row('Biaya Provisi', rupiah(spp.biaya_profisi))}
-                        {row('Biaya Administrasi', rupiah(spp.biaya_adm))}
-                        {row('Biaya Meterai', rupiah(spp.biaya_materai))}
-                        {row('Fee Meterai', rupiah(spp.fee_materai))}
+                        {row('Plafon', rupiah(spp.plafon), true)}
+                        {row('Biaya Provisi', rupiah(spp.biaya_profisi), true)}
+                        {row('Biaya Administrasi', rupiah(spp.biaya_adm), true)}
+                        {row('Biaya Meterai', rupiah(spp.biaya_materai), true)}
+                        {row('Fee Meterai', rupiah(spp.fee_materai), true)}
                         {row(
                             'Pendapatan Murabahah',
                             rupiah(spp.pendapatan_murabaah),
+                            true,
                         )}
                         {row(
                             'Pembiayaan Murabahah',
                             rupiah(spp.pembiayaan_murabaah),
+                            true,
                         )}
-                        {row('Jumlah Potongan', rupiah(potonganBiaya))}
-                        {row('Jumlah Dibayarkan', rupiah(biayaTotal))}
-                        {row('Total Debet', rupiah(spp.pembiayaan_murabaah))}
-                        {row('Total Kredit', rupiah(totalKredit))}
+                        {row('Jumlah Potongan', rupiah(potonganBiaya), true)}
+                        {row('Jumlah Dibayarkan', rupiah(biayaTotal), true)}
+                        {row(
+                            'Total Debet',
+                            rupiah(spp.pembiayaan_murabaah),
+                            true,
+                        )}
+                        {row('Total Kredit', rupiah(totalKredit), true)}
                     </div>
                 </div>
             </div>
@@ -107,9 +125,9 @@ export default function SppShow({ spp }: { spp: Spp }) {
     );
 }
 
-SppShow.layout = {
+SppShow.layout = ({ spp }: { spp: Spp }) => ({
     breadcrumbs: [
         { title: 'Surat Perintah Pembayaran', href: '/spp' },
-        { title: 'Detail', href: '/spp' },
+        { title: 'Detail', href: `/spp/${spp.id}` },
     ],
-};
+});

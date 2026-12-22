@@ -104,7 +104,12 @@ export default function NasabahForm({
 
             <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Nama nasabah *" error={errors.nama_nasabah}>
-                    <input {...bind('nama_nasabah')} required maxLength={100} />
+                    <input
+                        {...bind('nama_nasabah')}
+                        autoComplete="name"
+                        required
+                        maxLength={100}
+                    />
                 </Field>
                 <Field label="Jenis kelamin" error={errors.jenis_kelamin}>
                     <select {...bind('jenis_kelamin')}>
@@ -129,7 +134,11 @@ export default function NasabahForm({
                     </select>
                 </Field>
                 <Field label="Nomor identitas" error={errors.no_id}>
-                    <input {...bind('no_id')} maxLength={30} />
+                    <input
+                        {...bind('no_id')}
+                        inputMode="numeric"
+                        maxLength={30}
+                    />
                 </Field>
                 <Field label="Agama" error={errors.kode_agama}>
                     <select {...bind('kode_agama')}>
@@ -155,7 +164,11 @@ export default function NasabahForm({
                     </select>
                 </Field>
                 <Field label="Alamat" error={errors.alamat}>
-                    <input {...bind('alamat')} maxLength={100} />
+                    <input
+                        {...bind('alamat')}
+                        autoComplete="street-address"
+                        maxLength={100}
+                    />
                 </Field>
                 <Field label="Desa/Kelurahan" error={errors.desa}>
                     <input {...bind('desa')} maxLength={50} />
@@ -180,16 +193,36 @@ export default function NasabahForm({
                     </select>
                 </Field>
                 <Field label="Kode pos" error={errors.kodepos}>
-                    <input {...bind('kodepos')} maxLength={10} />
+                    <input
+                        {...bind('kodepos')}
+                        autoComplete="postal-code"
+                        inputMode="numeric"
+                        maxLength={10}
+                    />
                 </Field>
                 <Field label="Telepon" error={errors.telpon}>
-                    <input {...bind('telpon')} maxLength={50} />
+                    <input
+                        {...bind('telpon')}
+                        autoComplete="tel"
+                        inputMode="tel"
+                        maxLength={50}
+                    />
                 </Field>
                 <Field label="HP" error={errors.hp}>
-                    <input {...bind('hp')} maxLength={50} />
+                    <input
+                        {...bind('hp')}
+                        autoComplete="tel"
+                        inputMode="tel"
+                        maxLength={50}
+                    />
                 </Field>
                 <Field label="Email" error={errors.email}>
-                    <input type="email" {...bind('email')} maxLength={50} />
+                    <input
+                        type="email"
+                        {...bind('email')}
+                        autoComplete="email"
+                        maxLength={50}
+                    />
                 </Field>
                 <Field label="Tempat bekerja" error={errors.tempat_bekerja}>
                     <input {...bind('tempat_bekerja')} maxLength={100} />

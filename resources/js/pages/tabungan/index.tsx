@@ -54,12 +54,14 @@ export default function TabunganIndex({
                 >
                     <input
                         name="q"
+                        aria-label="Cari tabungan"
                         defaultValue={filters.q}
                         placeholder="Cari no. rekening / nama nasabah…"
                         className={inputClass + ' max-w-sm'}
                     />
                     <select
                         name="status"
+                        aria-label="Status"
                         defaultValue={filters.status ?? ''}
                         className={inputClass + ' max-w-[160px]'}
                     >
@@ -70,18 +72,42 @@ export default function TabunganIndex({
                     <button type="submit" className={btnPrimary}>
                         Cari
                     </button>
+                    {filters.q && (
+                        <Link
+                            href="/tabungan"
+                            preserveScroll
+                            className="self-center text-sm text-muted-foreground underline"
+                        >
+                            Reset
+                        </Link>
+                    )}
                 </form>
 
                 <div className="overflow-x-auto rounded-xl border">
                     <table className="w-full text-sm">
                         <thead className="bg-muted/50 text-left">
                             <tr>
-                                <th className="px-3 py-2">No. Rekening</th>
-                                <th className="px-3 py-2">Nasabah</th>
-                                <th className="px-3 py-2">Produk</th>
-                                <th className="px-3 py-2 text-right">Saldo</th>
-                                <th className="px-3 py-2">Status</th>
-                                <th className="px-3 py-2">Dibuka</th>
+                                <th scope="col" className="px-3 py-2">
+                                    No. Rekening
+                                </th>
+                                <th scope="col" className="px-3 py-2">
+                                    Nasabah
+                                </th>
+                                <th scope="col" className="px-3 py-2">
+                                    Produk
+                                </th>
+                                <th
+                                    scope="col"
+                                    className="px-3 py-2 text-right"
+                                >
+                                    Saldo
+                                </th>
+                                <th scope="col" className="px-3 py-2">
+                                    Status
+                                </th>
+                                <th scope="col" className="px-3 py-2">
+                                    Dibuka
+                                </th>
                             </tr>
                         </thead>
                         <tbody>

@@ -1,4 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import { dashboard } from '@/routes';
+import calculation from '@/routes/calculation';
 import {
     Flash,
     FormError,
@@ -26,7 +28,7 @@ export default function CalculationSettings({ values }: { values: Values }) {
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        form.patch('/settings/calculation', { preserveScroll: true });
+        form.patch(calculation.update.url(), { preserveScroll: true });
     };
 
     const field = (
@@ -53,13 +55,13 @@ export default function CalculationSettings({ values }: { values: Values }) {
     return (
         <>
             <Head title="Pengaturan Perhitungan" />
-            <div className="p-4">
+            <div>
                 <Flash />
                 <PageTitle
                     title="Pengaturan Perhitungan"
                     action={
                         <Link
-                            href="/dashboard"
+                            href={dashboard()}
                             className="text-sm text-primary underline"
                         >
                             Kembali ke dashboard
@@ -67,13 +69,13 @@ export default function CalculationSettings({ values }: { values: Values }) {
                     }
                 />
 
-                <p className="mb-4 max-w-3xl text-sm text-muted-foreground">
+                <p className="mb-4 text-sm text-muted-foreground">
                     Nilai di bawah dipakai ulang sebagai nilai awal (master
                     biaya) pada form SPP. Perubahan tidak berlaku surut pada SPP
                     yang sudah tersimpan.
                 </p>
 
-                <form onSubmit={submit} className="max-w-3xl space-y-4">
+                <form onSubmit={submit} className="space-y-4">
                     <FormError error={(errors as Record<string, string>).btm} />
 
                     <div className="grid gap-4 sm:grid-cols-2">
@@ -98,7 +100,6 @@ export default function CalculationSettings({ values }: { values: Values }) {
 
 CalculationSettings.layout = {
     breadcrumbs: [
-        { title: 'Pengaturan', href: '/settings/calculation' },
-        { title: 'Perhitungan', href: '/settings/calculation' },
+        { title: 'Pengaturan Perhitungan', href: calculation.edit.url() },
     ],
 };

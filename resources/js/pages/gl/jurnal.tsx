@@ -89,47 +89,75 @@ export default function Jurnal({
                                     </span>
                                 </div>
                                 <div className="text-xs text-muted-foreground">
-                                    {m.modul}/{m.kode_jurnal} · sumber {m.modul}
-                                    :{m.trans_id_source} · user {m.userid}
+                                    {m.modul}/
+                                    <span className="font-mono">
+                                        {m.kode_jurnal}
+                                    </span>{' '}
+                                    · sumber {m.modul}:
+                                    <span className="font-mono">
+                                        {m.trans_id_source}
+                                    </span>{' '}
+                                    · user {m.userid}
                                 </div>
                             </div>
-                            <table className="w-full text-sm">
-                                <thead className="text-left text-xs text-muted-foreground">
-                                    <tr>
-                                        <th className="px-3 py-1.5">
-                                            Kode Perkiraan
-                                        </th>
-                                        <th className="px-3 py-1.5 text-right">
-                                            Debet
-                                        </th>
-                                        <th className="px-3 py-1.5 text-right">
-                                            Kredit
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {m.details.map((d) => (
-                                        <tr
-                                            key={d.trans_id}
-                                            className="border-t"
-                                        >
-                                            <td className="px-3 py-1.5 font-mono">
-                                                {d.kode_perk}
-                                            </td>
-                                            <td className="px-3 py-1.5 text-right tabular-nums">
-                                                {d.debet
-                                                    ? rupiah(d.debet)
-                                                    : '-'}
-                                            </td>
-                                            <td className="px-3 py-1.5 text-right tabular-nums">
-                                                {d.kredit
-                                                    ? rupiah(d.kredit)
-                                                    : '-'}
-                                            </td>
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-sm">
+                                    <thead className="text-left text-xs text-muted-foreground">
+                                        <tr>
+                                            <th
+                                                scope="col"
+                                                className="px-3 py-1.5"
+                                            >
+                                                Kode Perkiraan
+                                            </th>
+                                            <th
+                                                scope="col"
+                                                className="px-3 py-1.5 text-right"
+                                            >
+                                                Debet
+                                            </th>
+                                            <th
+                                                scope="col"
+                                                className="px-3 py-1.5 text-right"
+                                            >
+                                                Kredit
+                                            </th>
                                         </tr>
-                                    ))}
-                                </tbody>
-                            </table>
+                                    </thead>
+                                    <tbody>
+                                        {m.details.map((d) => (
+                                            <tr
+                                                key={d.trans_id}
+                                                className="border-t"
+                                            >
+                                                <td className="px-3 py-1.5 font-mono">
+                                                    {d.kode_perk}
+                                                </td>
+                                                <td className="px-3 py-1.5 text-right tabular-nums">
+                                                    {d.debet
+                                                        ? rupiah(d.debet)
+                                                        : '-'}
+                                                </td>
+                                                <td className="px-3 py-1.5 text-right tabular-nums">
+                                                    {d.kredit
+                                                        ? rupiah(d.kredit)
+                                                        : '-'}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                        {m.details.length === 0 && (
+                                            <tr>
+                                                <td
+                                                    colSpan={3}
+                                                    className="px-3 py-6 text-center text-muted-foreground"
+                                                >
+                                                    Tidak ada detail jurnal.
+                                                </td>
+                                            </tr>
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
                     ))}
                     {masters.data.length === 0 && (

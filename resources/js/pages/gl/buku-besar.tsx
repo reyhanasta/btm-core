@@ -117,19 +117,34 @@ export default function BukuBesar({
                         <table className="w-full text-sm">
                             <thead className="bg-muted/50 text-left">
                                 <tr>
-                                    <th className="px-3 py-2">Tanggal</th>
-                                    <th className="px-3 py-2">
+                                    <th scope="col" className="px-3 py-2">
+                                        Tanggal
+                                    </th>
+                                    <th scope="col" className="px-3 py-2">
                                         Modul / Jurnal
                                     </th>
-                                    <th className="px-3 py-2">No. Jurnal</th>
-                                    <th className="px-3 py-2">Uraian</th>
-                                    <th className="px-3 py-2 text-right">
+                                    <th scope="col" className="px-3 py-2">
+                                        No. Jurnal
+                                    </th>
+                                    <th scope="col" className="px-3 py-2">
+                                        Uraian
+                                    </th>
+                                    <th
+                                        scope="col"
+                                        className="px-3 py-2 text-right"
+                                    >
                                         Debet
                                     </th>
-                                    <th className="px-3 py-2 text-right">
+                                    <th
+                                        scope="col"
+                                        className="px-3 py-2 text-right"
+                                    >
                                         Kredit
                                     </th>
-                                    <th className="px-3 py-2 text-right">
+                                    <th
+                                        scope="col"
+                                        className="px-3 py-2 text-right"
+                                    >
                                         Saldo Berjalan (D−K)
                                     </th>
                                 </tr>

@@ -48,8 +48,8 @@ export default function SppCreate({
     // Persentase provisi ditampilkan di label; input berisi nominal rupiah.
     const labelProvisi =
         feeDefaults.biayaProvisiPercent > 0
-            ? `Biaya Profisi (${feeDefaults.biayaProvisiPercent}%) *`
-            : 'Biaya Profisi *';
+            ? `Biaya Provisi (${feeDefaults.biayaProvisiPercent}%) *`
+            : 'Biaya Provisi *';
     const potonganBiaya =
         num(data.biaya_profisi) + num(data.biaya_adm) + num(data.biaya_materai);
     const biayaTotal = num(data.plafon) - potonganBiaya;
@@ -93,6 +93,7 @@ export default function SppCreate({
         <Field label={label} error={errors[key]}>
             <input
                 type="number"
+                inputMode="decimal"
                 min="0"
                 step="any"
                 value={data[key]}

@@ -56,29 +56,61 @@ export default function NasabahIndex({
                     <input
                         name="q"
                         defaultValue={q}
+                        aria-label="Cari nasabah"
                         placeholder="Cari nama / ID nasabah…"
                         className={inputClass + ' max-w-sm'}
                     />
                     <button type="submit" className={btnPrimary}>
                         Cari
                     </button>
+                    {q && (
+                        <Link
+                            href="/nasabah"
+                            preserveScroll
+                            className="self-center text-sm text-muted-foreground underline"
+                        >
+                            Reset
+                        </Link>
+                    )}
                 </form>
 
                 <div className="overflow-x-auto rounded-xl border">
                     <table className="w-full text-sm">
                         <thead className="bg-muted/50 text-left">
                             <tr>
-                                <th className="px-3 py-2">ID</th>
-                                <th className="px-3 py-2">Nama</th>
-                                <th className="px-3 py-2">Alamat</th>
-                                <th className="px-3 py-2">Telpon</th>
-                                <th className="px-3 py-2">Kota</th>
-                                <th className="px-3 py-2">JK</th>
-                                <th className="px-3 py-2 text-right">
+                                <th scope="col" className="px-3 py-2">
+                                    ID
+                                </th>
+                                <th scope="col" className="px-3 py-2">
+                                    Nama
+                                </th>
+                                <th scope="col" className="px-3 py-2">
+                                    Alamat
+                                </th>
+                                <th scope="col" className="px-3 py-2">
+                                    Telpon
+                                </th>
+                                <th scope="col" className="px-3 py-2">
+                                    Kota
+                                </th>
+                                <th scope="col" className="px-3 py-2">
+                                    JK
+                                </th>
+                                <th
+                                    scope="col"
+                                    className="px-3 py-2 text-right"
+                                >
                                     Tabungan
                                 </th>
-                                <th className="px-3 py-2 text-right">Kredit</th>
-                                <th className="px-3 py-2">Terdaftar</th>
+                                <th
+                                    scope="col"
+                                    className="px-3 py-2 text-right"
+                                >
+                                    Kredit
+                                </th>
+                                <th scope="col" className="px-3 py-2">
+                                    Terdaftar
+                                </th>
                             </tr>
                         </thead>
                         <tbody>
@@ -98,7 +130,10 @@ export default function NasabahIndex({
                                     <td className="px-3 py-2">
                                         {n.nama_nasabah}
                                     </td>
-                                    <td className="max-w-[220px] truncate px-3 py-2">
+                                    <td
+                                        className="max-w-[220px] truncate px-3 py-2"
+                                        title={n.alamat ?? undefined}
+                                    >
                                         {n.alamat ?? '-'}
                                     </td>
                                     <td className="px-3 py-2">
