@@ -19,9 +19,11 @@ type FeeDefaults = {
 export default function SppCreate({
     defaultPembuat,
     feeDefaults,
+    defaultNoAkad,
 }: {
     defaultPembuat: string;
     feeDefaults: FeeDefaults;
+    defaultNoAkad: string;
 }) {
     // Nilai awal biaya dari Pengaturan Perhitungan; hanya diisi bila > 0.
     const pref = (value: number) => (value > 0 ? String(value) : '');
@@ -31,7 +33,10 @@ export default function SppCreate({
         nama_pihak_2: '',
         nama_pihak_3: '',
         nama_pihak_4: defaultPembuat,
-        no_akad: '',
+        alamat_pihak_1: '',
+        ktp_pihak_1: '',
+        jaminan: '',
+        no_akad: defaultNoAkad,
         payment_type: '',
         tanggal_pencairan: '',
         plafon: '',
@@ -68,7 +73,12 @@ export default function SppCreate({
     };
 
     const setPlafon = (value: string) => {
-        const provisi = (num(value) * feeDefaults.biayaProvisiPercent) / 100;
+        const plafon = num(value);
+        // Provisi = plafon × persentase, dibulatkan ke 2 desimal.
+        const provisi = Math.round(plafon * feeDefaults.biayaProvisiPercent) / 100;
+        // Pembiayaan Murabahah = 110% plafon, Pendapatan Murabahah = 10% plafon.
+        const pendapatanMurabahah = Math.round(plafon * 10) / 100;
+        const pembiayaanMurabahah = plafon + pendapatanMurabahah;
         setData((prev) => ({
             ...prev,
             plafon: value,
@@ -76,6 +86,8 @@ export default function SppCreate({
                 feeDefaults.biayaProvisiPercent > 0
                     ? String(provisi)
                     : prev.biaya_profisi,
+            pendapatan_murabaah: String(pendapatanMurabahah),
+            pembiayaan_murabaah: String(pembiayaanMurabahah),
         }));
     };
 
@@ -144,6 +156,47 @@ export default function SppCreate({
                             />
                         </Field>
                         <Field
+                            label="Alamat Debitur *"
+                            error={errors.alamat_pihak_1}
+                        >
+                            <input
+                                type="text"
+                                value={data.alamat_pihak_1}
+                                onChange={(e) =>
+                                    setData('alamat_pihak_1', e.target.value)
+                                }
+                                className={inputClass}
+                                required
+                            />
+                        </Field>
+                        <Field
+                            label="No KTP Debitur *"
+                            error={errors.ktp_pihak_1}
+                        >
+                            <input
+                                type="text"
+                                inputMode="numeric"
+                                pattern="[0-9]*"
+                                value={data.ktp_pihak_1}
+                                onChange={(e) =>
+                                    setData('ktp_pihak_1', e.target.value)
+                                }
+                                className={inputClass}
+                                required
+                            />
+                        </Field>
+                        <Field label="Jaminan" error={errors.jaminan}>
+                            <input
+                                type="text"
+                                value={data.jaminan}
+                                onChange={(e) =>
+                                    setData('jaminan', e.target.value)
+                                }
+                                className={inputClass}
+                                placeholder="opsional — teks tambahan setelah jaminan bawaan"
+                            />
+                        </Field>
+                        <Field
                             label="Nama Pihak 2 (Disetujui Oleh) *"
                             error={errors.nama_pihak_2}
                         >
@@ -188,6 +241,8 @@ export default function SppCreate({
                         <Field label="Nomor Aqad *" error={errors.no_akad}>
                             <input
                                 type="text"
+                                inputMode="numeric"
+                                pattern="[0-9]*"
                                 value={data.no_akad}
                                 onChange={(e) =>
                                     setData('no_akad', e.target.value)

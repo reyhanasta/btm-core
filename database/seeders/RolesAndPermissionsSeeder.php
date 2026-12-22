@@ -16,6 +16,8 @@ class RolesAndPermissionsSeeder extends Seeder
         'kredit.transact' => ['admin', 'teller', 'akuntansi'],
         'spp.manage' => ['admin', 'teller', 'akuntansi'],
         'settings.manage' => ['admin'],
+        'users.manage' => ['admin'],
+        'roles.manage' => ['admin'],
     ];
 
     /** @var list<string> */

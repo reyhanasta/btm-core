@@ -7,22 +7,22 @@ use App\Exceptions\BtmException;
 use App\Exceptions\RekeningTutupException;
 use App\Models\Kredit;
 use App\Models\Perkiraan;
-use App\Services\KreditService;
+use App\Services\LoanService;
 use Illuminate\Support\Facades\DB;
 use Tests\LegacyTestCase;
 
-class KreditServiceTest extends LegacyTestCase
+class LoanServiceTest extends LegacyTestCase
 {
     private const REK = '06-001-000001';
 
-    private function service(): KreditService
+    private function service(): LoanService
     {
-        return app(KreditService::class);
+        return app(LoanService::class);
     }
 
     public function test_realisasi_kredit_membuat_kredit_kretrans_dan_jurnal_pencairan(): void
     {
-        $kredit = $this->service()->realisasi([
+        $kredit = $this->service()->disburse([
             'nasabah_id' => '000001',
             'jml_pinjaman' => 1000000,
             'jml_angsuran' => 10,
@@ -94,7 +94,7 @@ class KreditServiceTest extends LegacyTestCase
             ['nasabah_id' => '000001', 'jml_pinjaman' => 1000, 'jml_angsuran' => 0, 'suku_bunga' => 1],
         ] as $in) {
             try {
-                $this->service()->realisasi($in, 1);
+                $this->service()->disburse($in, 1);
                 $this->fail('Seharusnya ditolak');
             } catch (BtmException) {
                 $this->addToAssertionCount(1);
@@ -107,7 +107,7 @@ class KreditServiceTest extends LegacyTestCase
 
     public function test_angsuran_menulis_kretrans_mengurangi_saldo_dan_membuat_jurnal_tiga_baris(): void
     {
-        $trx = $this->service()->angsuran(self::REK, 50000, 5000, 0, '2026-12-19', 20025, '10:00:00');
+        $trx = $this->service()->payInstallment(self::REK, 50000, 5000, 0, '2026-12-19', 20025, '10:00:00');
 
         $row = DB::connection('legacy')->table('kretrans')->where('kretrans_id', $trx->kretrans_id)->first();
         $this->assertSame(1001, (int) $row->kretrans_id);
@@ -149,7 +149,7 @@ class KreditServiceTest extends LegacyTestCase
 
     public function test_angsuran_dengan_denda_memakai_akun_denda_dari_kre_integrasi(): void
     {
-        $this->service()->angsuran(self::REK, 0, 5000, 2000, '2026-12-19', 20025);
+        $this->service()->payInstallment(self::REK, 0, 5000, 2000, '2026-12-19', 20025);
 
         $masterId = (int) DB::connection('legacy')->table('transaksi_master')->value('trans_id');
         $details = DB::connection('legacy')->table('transaksi_detail')->where('master_id', $masterId)->orderBy('trans_id')->get();
@@ -167,10 +167,10 @@ class KreditServiceTest extends LegacyTestCase
 
     public function test_pelunasan_menutup_kredit_dan_angsuran_berikutnya_ditolak(): void
     {
-        $this->service()->angsuran(self::REK, 100000, 0, 0, '2026-12-19', 20025); // sisa 900.000
+        $this->service()->payInstallment(self::REK, 100000, 0, 0, '2026-12-19', 20025); // sisa 900.000
 
         try {
-            $this->service()->angsuran(self::REK, 950000, 0, 0, '2026-12-19', 20025);
+            $this->service()->payInstallment(self::REK, 950000, 0, 0, '2026-12-19', 20025);
             $this->fail('Seharusnya melempar AngsuranKelebihanException');
         } catch (AngsuranKelebihanException $e) {
             $this->assertStringContainsString('melebihi sisa pokok', $e->getMessage());
@@ -178,14 +178,14 @@ class KreditServiceTest extends LegacyTestCase
         $this->assertEquals(900000, (float) Kredit::find(self::REK)->pokok_saldo_akhir);
         $this->assertSame(1, (int) Kredit::find(self::REK)->status);
 
-        $this->service()->angsuran(self::REK, 900000, 0, 0, '2026-12-20', 20025);
+        $this->service()->payInstallment(self::REK, 900000, 0, 0, '2026-12-20', 20025);
         $kredit = Kredit::find(self::REK);
         $this->assertEquals(0, (float) $kredit->pokok_saldo_akhir);
         $this->assertSame(2, (int) $kredit->status);
         $this->assertSame('2026-12-20', $kredit->tgl_lunas);
 
         try {
-            $this->service()->angsuran(self::REK, 1000, 0, 0, '2026-12-21', 20025);
+            $this->service()->payInstallment(self::REK, 1000, 0, 0, '2026-12-21', 20025);
             $this->fail('Seharusnya melempar RekeningTutupException');
         } catch (RekeningTutupException) {
             $this->addToAssertionCount(1);
@@ -195,14 +195,14 @@ class KreditServiceTest extends LegacyTestCase
     public function test_angsuran_rekening_tidak_ada_dan_total_nol_ditolak(): void
     {
         try {
-            $this->service()->angsuran('06-001-999999', 1000, 0, 0, '2026-12-19', 20025);
+            $this->service()->payInstallment('06-001-999999', 1000, 0, 0, '2026-12-19', 20025);
             $this->fail('Seharusnya melempar BtmException');
         } catch (BtmException) {
             $this->addToAssertionCount(1);
         }
 
         try {
-            $this->service()->angsuran(self::REK, 0, 0, 0, '2026-12-19', 20025);
+            $this->service()->payInstallment(self::REK, 0, 0, 0, '2026-12-19', 20025);
             $this->fail('Seharusnya melempar BtmException');
         } catch (BtmException) {
             $this->addToAssertionCount(1);

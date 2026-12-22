@@ -40,7 +40,7 @@ A modern Inertia/React transaction and reporting layer over the existing legacy 
 - Pembiayaan/kredit: list, realisasi, detail, angsuran/pelunasan; write routes gated by `permission:kredit.transact` (admin, teller, akuntansi).
 - GL (authenticated read): neraca percobaan, buku besar, jurnal umum.
 - Kuitansi cetak for tab and kre transactions (authenticated).
-- Accounts provisioned by admin/seed; self-registration disabled; login via Laravel Fortify sessions (passkeys/2FA present from starter kit). Roles and permissions via `spatie/laravel-permission`.
+- Accounts provisioned by admin/seed; self-registration disabled; admin manages users (create/edit, role assignment, activate/deactivate, delete) at `/users` and roles/permissions at `/roles`. Login via Laravel Fortify sessions (passkeys/2FA present from starter kit). Roles and permissions via `spatie/laravel-permission`; inactive accounts cannot log in.
 
 **Constraints:**
 
@@ -48,7 +48,7 @@ A modern Inertia/React transaction and reporting layer over the existing legacy 
 - Do not use `DB::transaction` on legacy tables; use `App\Legacy\LegacyLock`.
 - Production already has the real `MyErrorSP` and `AccPerkiraanPostSaldoDK`; dev-only procedure files must never run against production.
 - Confirmed scope: internal tool for one cooperative; multi-cooperative/multi-branch is not a goal.
-- Open decision: dedicated read-only pengurus role/permission not yet implemented.
+- Open decision: a seeded dedicated read-only pengurus role is not yet defined (admins can create a role without write permissions at `/roles`).
 - Open decision: accessibility target and device/browser baseline not established.
 - Open decision: expansion of the "BTM" name is not recorded in the repo.
 - Terminology in code: "kredit" and "pembiayaan" are used interchangeably for financing.

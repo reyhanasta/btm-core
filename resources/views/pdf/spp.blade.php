@@ -63,8 +63,7 @@
         }
 
         .info td.value-name {
-            font-size: 14pt;
-            font-weight: bold;
+            font-size: 12pt;
         }
 
         .bold {
@@ -73,7 +72,9 @@
 
         .signature {
             width: 100%;
-            margin: 24pt 0 16pt;
+            margin: 24pt 0 24pt;
+            padding-top: 24pt;
+            padding-bottom: 24pt;
             table-layout: fixed;
             text-align: center;
         }
@@ -89,7 +90,7 @@
 
         .signature th {
             padding-top: 0;
-            padding-bottom: 40pt;
+            padding-bottom: 80pt;
             font-weight: normal;
         }
 
@@ -229,37 +230,37 @@
         </thead>
         <tbody>
             <tr>
-                <td class="no center"></td>
+                <td class="no center">1</td>
                 <td class="penjelasan">Pembiayaan Murabahah</td>
                 <td class="debit uang">{{ $d['pembiayaan_murabaah'] }}</td>
                 <td class="kredit uang"></td>
             </tr>
             <tr>
-                <td class="no center"></td>
+                <td class="no center">2</td>
                 <td class="penjelasan">Pendapatan Administrasi</td>
                 <td class="debit uang"></td>
                 <td class="kredit uang">{{ $d['biaya_adm'] }}</td>
             </tr>
             <tr>
-                <td class="no center"></td>
+                <td class="no center">3</td>
                 <td class="penjelasan">Pendapatan Provisi</td>
                 <td class="debit uang"></td>
                 <td class="kredit uang">{{ $d['biaya_profisi'] }}</td>
             </tr>
             <tr>
-                <td class="no center"></td>
+                <td class="no center">4</td>
                 <td class="penjelasan">Persediaan Materai</td>
                 <td class="debit uang"></td>
                 <td class="kredit uang">{{ $d['biaya_materai'] }}</td>
             </tr>
             <tr>
-                <td class="no center"></td>
+                <td class="no center">5</td>
                 <td class="penjelasan">Pendapatan Fee Materai</td>
                 <td class="debit uang"></td>
                 <td class="kredit uang">{{ $d['fee_materai'] }}</td>
             </tr>
             <tr>
-                <td class="no center"></td>
+                <td class="no center">6</td>
                 <td class="penjelasan">Pendapatan Murabahah</td>
                 <td class="debit uang"></td>
                 <td class="kredit uang">{{ $d['pendapatan_murabaah'] }}</td>

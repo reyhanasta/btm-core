@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Services\TabunganService;
+use App\Services\SavingsService;
 use Illuminate\Support\Facades\DB;
 use Tests\LegacyTestCase;
 
@@ -10,7 +10,7 @@ class ReconcileTest extends LegacyTestCase
 {
     public function test_reconcile_bersih_setelah_transaksi_normal(): void
     {
-        app(TabunganService::class)->setorTunai('06-100-000001', 25000, '2026-12-19', 20025);
+        app(SavingsService::class)->depositCash('06-100-000001', 25000, '2026-12-19', 20025);
 
         $this->artisan('btm:reconcile', ['--dari' => '2026-12-19', '--sampai' => '2026-12-19'])
             ->expectsOutputToContain('Rekonsiliasi bersih')
@@ -76,7 +76,7 @@ class ReconcileTest extends LegacyTestCase
     public function test_reconcile_mendeteksi_sequence_id_tertinggal(): void
     {
         // transaksi normal menerbitkan id 1001..1004
-        app(TabunganService::class)->setorTunai('06-100-000001', 25000, '2026-12-19', 20025);
+        app(SavingsService::class)->depositCash('06-100-000001', 25000, '2026-12-19', 20025);
         DB::connection('legacy')->table('my_id_generator')->update(['next_id' => 500]);
 
         $this->artisan('btm:reconcile', ['--dari' => '2026-12-19', '--sampai' => '2026-12-19'])

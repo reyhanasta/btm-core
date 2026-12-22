@@ -5,16 +5,16 @@ namespace Tests\Feature;
 use App\Exceptions\BtmException;
 use App\Exceptions\NasabahTerpakaiException;
 use App\Models\Nasabah;
-use App\Services\NasabahService;
+use App\Services\CustomerService;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Tests\LegacyTestCase;
 
-class NasabahTest extends LegacyTestCase
+class CustomerServiceTest extends LegacyTestCase
 {
-    private function service(): NasabahService
+    private function service(): CustomerService
     {
-        return app(NasabahService::class);
+        return app(CustomerService::class);
     }
 
     public function test_create_memberi_id_berurutan_6_digit_dan_metadata(): void

@@ -5,25 +5,24 @@ namespace Tests\Feature;
 use App\Exceptions\BtmException;
 use App\Exceptions\RekeningTutupException;
 use App\Exceptions\SaldoTidakCukupException;
-use App\Models\Nasabah;
 use App\Models\Perkiraan;
 use App\Models\Tabung;
-use App\Services\TabunganService;
+use App\Services\SavingsService;
 use Illuminate\Support\Facades\DB;
 use Tests\LegacyTestCase;
 
-class TabunganServiceTest extends LegacyTestCase
+class SavingsServiceTest extends LegacyTestCase
 {
     private const REK = '06-100-000001';
 
-    private function service(): TabunganService
+    private function service(): SavingsService
     {
-        return app(TabunganService::class);
+        return app(SavingsService::class);
     }
 
     public function test_setoran_tunai_menulis_tabtrans_tabung_dan_jurnal_sesuai_konvensi(): void
     {
-        $trx = $this->service()->setorTunai(self::REK, 50000, '2026-12-19', 20025, '10:00:00');
+        $trx = $this->service()->depositCash(self::REK, 50000, '2026-12-19', 20025, '10:00:00');
 
         // --- tabtrans ---
         $row = DB::connection('legacy')->table('tabtrans')->where('tabtrans_id', $trx->tabtrans_id)->first();
@@ -72,7 +71,7 @@ class TabunganServiceTest extends LegacyTestCase
 
     public function test_penarikan_tunai_berhasil_dan_saldo_bergerak(): void
     {
-        $trx = $this->service()->tarikTunai(self::REK, 90000, '2026-12-19', 20025, '11:00:00');
+        $trx = $this->service()->withdrawCash(self::REK, 90000, '2026-12-19', 20025, '11:00:00');
 
         $row = DB::connection('legacy')->table('tabtrans')->where('tabtrans_id', $trx->tabtrans_id)->first();
         $this->assertSame('200', $row->kode_trans);
@@ -98,7 +97,7 @@ class TabunganServiceTest extends LegacyTestCase
     public function test_penarikan_melebihi_saldo_minimum_ditolak_tanpa_menulis(): void
     {
         try {
-            $this->service()->tarikTunai(self::REK, 95000, '2026-12-19', 20025, '11:00:00');
+            $this->service()->withdrawCash(self::REK, 95000, '2026-12-19', 20025, '11:00:00');
             $this->fail('Seharusnya melempar SaldoTidakCukupException');
         } catch (SaldoTidakCukupException $e) {
             $this->assertStringContainsString('Saldo tidak cukup', $e->getMessage());
@@ -116,7 +115,7 @@ class TabunganServiceTest extends LegacyTestCase
         DB::connection('legacy')->table('tabung')->where('no_rekening', self::REK)->update(['status' => 2]);
 
         try {
-            $this->service()->setorTunai(self::REK, 50000, '2026-12-19', 20025);
+            $this->service()->depositCash(self::REK, 50000, '2026-12-19', 20025);
             $this->fail('Seharusnya melempar RekeningTutupException');
         } catch (RekeningTutupException) {
             $this->addToAssertionCount(1);
@@ -128,13 +127,13 @@ class TabunganServiceTest extends LegacyTestCase
     public function test_operasi_pada_rekening_tidak_ada_ditolak(): void
     {
         $this->expectException(BtmException::class);
-        $this->service()->setorTunai('06-100-999999', 10000, '2026-12-19', 20025);
+        $this->service()->depositCash('06-100-999999', 10000, '2026-12-19', 20025);
     }
 
     public function test_transfer_antar_rekening_membuat_dua_mutasi_ob_dan_satu_jurnal(): void
     {
         // buka rekening tujuan dulu (tanpa setoran awal)
-        $tujuan = $this->service()->buka(Nasabah::find('000001'), 0, '2026-12-19', 20025, '100', '09:00:00');
+        $tujuan = $this->service()->open('000001', 0, '2026-12-19', 20025, '100', '09:00:00');
         $this->assertSame('06-100-000002', $tujuan->no_rekening);
         $this->assertEquals(0, (float) $tujuan->saldo_akhir);
         $this->assertSame(0, DB::connection('legacy')->table('tabtrans')->count());
@@ -180,7 +179,7 @@ class TabunganServiceTest extends LegacyTestCase
             $this->assertStringContainsString('tidak boleh sama', $e->getMessage());
         }
 
-        $this->service()->buka(Nasabah::find('000001'), 0, '2026-12-19', 20025, '100');
+        $this->service()->open('000001', 0, '2026-12-19', 20025, '100');
         try {
             $this->service()->transfer(self::REK, '06-100-000002', 95000, '2026-12-19', 20025);
             $this->fail('Seharusnya ditolak');
@@ -193,7 +192,7 @@ class TabunganServiceTest extends LegacyTestCase
 
     public function test_buka_rekening_dengan_setoran_awal_melakukan_setoran_dan_jurnal(): void
     {
-        $rek = $this->service()->buka(Nasabah::find('000001'), 20000, '2026-12-19', 20025, '100', '09:30:00');
+        $rek = $this->service()->open('000001', 20000, '2026-12-19', 20025, '100', '09:30:00');
 
         $this->assertSame('06-100-000002', $rek->no_rekening);
         $this->assertSame('100', $rek->kode_produk);

@@ -5,8 +5,10 @@ use App\Http\Controllers\GlController;
 use App\Http\Controllers\KreditController;
 use App\Http\Controllers\KuitansiController;
 use App\Http\Controllers\NasabahController;
+use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SppController;
 use App\Http\Controllers\TabunganController;
+use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -17,6 +19,26 @@ Route::get('/', function () {
 
 Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // --- Manajemen pengguna & RBAC ---
+    Route::middleware('permission:users.manage')->group(function () {
+        Route::get('/users', [UserController::class, 'index'])->name('users.index');
+        Route::get('/users/create', [UserController::class, 'create'])->name('users.create');
+        Route::post('/users', [UserController::class, 'store'])->name('users.store');
+        Route::get('/users/{user}/edit', [UserController::class, 'edit'])->name('users.edit');
+        Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
+        Route::patch('/users/{user}/status', [UserController::class, 'toggleActive'])->name('users.status');
+        Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
+    });
+
+    Route::middleware('permission:roles.manage')->group(function () {
+        Route::get('/roles', [RoleController::class, 'index'])->name('roles.index');
+        Route::get('/roles/create', [RoleController::class, 'create'])->name('roles.create');
+        Route::post('/roles', [RoleController::class, 'store'])->name('roles.store');
+        Route::get('/roles/{role}/edit', [RoleController::class, 'edit'])->name('roles.edit');
+        Route::put('/roles/{role}', [RoleController::class, 'update'])->name('roles.update');
+        Route::delete('/roles/{role}', [RoleController::class, 'destroy'])->name('roles.destroy');
+    });
 
     // --- Nasabah: baca semua role, tulis admin saja ---
     Route::get('/nasabah', [NasabahController::class, 'index'])->name('nasabah.index');
@@ -34,8 +56,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/tabungan/create', [TabunganController::class, 'create'])->name('tabungan.create');
         Route::post('/tabungan', [TabunganController::class, 'store'])->name('tabungan.store');
         Route::post('/tabungan/transfer', [TabunganController::class, 'transfer'])->name('tabungan.transfer');
-        Route::post('/tabungan/{noRekening}/setoran', [TabunganController::class, 'setoran'])->name('tabungan.setoran');
-        Route::post('/tabungan/{noRekening}/tarikan', [TabunganController::class, 'tarikan'])->name('tabungan.tarikan');
+        Route::post('/tabungan/{noRekening}/setoran', [TabunganController::class, 'deposit'])->name('tabungan.setoran');
+        Route::post('/tabungan/{noRekening}/tarikan', [TabunganController::class, 'withdrawal'])->name('tabungan.tarikan');
     });
     Route::get('/tabungan/{noRekening}', [TabunganController::class, 'show'])->name('tabungan.show');
 
@@ -44,14 +66,14 @@ Route::middleware(['auth'])->group(function () {
     Route::middleware('permission:kredit.transact')->group(function () {
         Route::get('/kredit/create', [KreditController::class, 'create'])->name('kredit.create');
         Route::post('/kredit', [KreditController::class, 'store'])->name('kredit.store');
-        Route::post('/kredit/{noRekening}/angsuran', [KreditController::class, 'angsuran'])->name('kredit.angsuran');
+        Route::post('/kredit/{noRekening}/angsuran', [KreditController::class, 'installment'])->name('kredit.angsuran');
     });
     Route::get('/kredit/{noRekening}', [KreditController::class, 'show'])->name('kredit.show');
 
     // --- GL (baca) ---
-    Route::get('/gl/neraca-percobaan', [GlController::class, 'neracaPercobaan'])->name('gl.neraca-percobaan');
-    Route::get('/gl/buku-besar', [GlController::class, 'bukuBesar'])->name('gl.buku-besar');
-    Route::get('/gl/jurnal', [GlController::class, 'jurnal'])->name('gl.jurnal');
+    Route::get('/gl/neraca-percobaan', [GlController::class, 'trialBalance'])->name('gl.neraca-percobaan');
+    Route::get('/gl/buku-besar', [GlController::class, 'generalLedger'])->name('gl.buku-besar');
+    Route::get('/gl/jurnal', [GlController::class, 'journal'])->name('gl.jurnal');
 
     // --- SPP (Surat Perintah Pembayaran) ---
     Route::get('/spp', [SppController::class, 'index'])->name('spp.index');
@@ -61,6 +83,7 @@ Route::middleware(['auth'])->group(function () {
     });
     Route::get('/spp/{spp}', [SppController::class, 'show'])->name('spp.show');
     Route::get('/spp/{spp}/pdf', [SppController::class, 'pdf'])->name('spp.pdf');
+    Route::get('/spp/{spp}/akad/pdf', [SppController::class, 'akad'])->name('spp.akad');
 
     // --- Kuitansi cetak ---
     Route::get('/kuitansi/{modul}/{id}', [KuitansiController::class, 'show'])->whereIn('modul', ['tab', 'kre'])->name('kuitansi.show');

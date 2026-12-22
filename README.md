@@ -4,20 +4,20 @@ Sistem core **microbanking koperasi syariah** (tabungan, pembiayaan, akuntansi d
 
 ## Stack
 
-| Lapisan | Teknologi |
-|---|---|
-| Backend | PHP 8.3, Laravel 13, Fortify (login/sesi; registrasi mandiri dinonaktifkan) |
-| Frontend | React 19, TypeScript, Inertia v3, Tailwind CSS v4, Vite+ |
+| Lapisan  | Teknologi                                                                          |
+| -------- | ---------------------------------------------------------------------------------- |
+| Backend  | PHP 8.3, Laravel 13, Fortify (login/sesi; registrasi mandiri dinonaktifkan)        |
+| Frontend | React 19, TypeScript, Inertia v3, Tailwind CSS v4, Vite+                           |
 | Database | MySQL 5.7 — 3 koneksi: `mysql` (core), `legacy` (sistem lama), `sys` (konfigurasi) |
-| Test | PHPUnit (Laravel test runner), PHPStan, Pint, vp check |
+| Test     | PHPUnit (Laravel test runner), PHPStan, Pint, vp check                             |
 
 ## Arsitektur database
 
-| Koneksi | `.env` | Database | Isi |
-|---|---|---|---|
-| `mysql` | `DB_*` | `btm_core` | Tabel aplikasi baru: `btm_settings`, `users` (+ `role`, `legacy_user_id`), sesi/queue |
+| Koneksi  | `.env`        | Database                                    | Isi                                                                                                                                                    |
+| -------- | ------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `mysql`  | `DB_*`        | `btm_core`                                  | Tabel aplikasi baru: `btm_settings`, `users` (+ `legacy_user_id`, `is_active`), role/permission Spatie, sesi/queue                                     |
 | `legacy` | `DB_LEGACY_*` | `#mysql50#ussi-db` (dev) / `rengat` (studi) | Tabel inti lama (Nasabah, Tabung, Tabtrans, Kredit, Kretrans, Perkiraan, TransaksiMaster, TransaksiDetail, dll.) — **MyISAM, tanpa FK, latin1/cp1252** |
-| `sys` | `DB_SYS_*` | `ussi_sys` (dev) / `rengat_sys` | `sys_mysysid` (parameter), menu, user, template — read-only |
+| `sys`    | `DB_SYS_*`    | `ussi_sys` (dev) / `rengat_sys`             | `sys_mysysid` (parameter), menu, user, template — read-only                                                                                            |
 
 Nama DB dengan tanda hubung (`ussi-db`) dibaca MySQL sebagai `#mysql50#...` — karena itu `DB_LEGACY_DATABASE` ditulis `#mysql50#ussi-db` (lihat `config/database.php`).
 
@@ -26,21 +26,23 @@ Nama DB dengan tanda hubung (`ussi-db`) dibaca MySQL sebagai `#mysql50#...` — 
 - **ID global** — semua ID transaksi (`tabtrans_id`, `kretrans_id`, `transaksi_master.trans_id`, `transaksi_detail.trans_id`) berasal dari satu sequence `my_id_generator` (`App\Legacy\IdGenerator::next()`).
 - **Atomicity MyISAM** — tulis multi-tabel dibungkus `LOCK TABLES … WRITE` via `App\Legacy\LegacyLock::run([...tabel], fn)`. Jangan pakai `DB::transaction` untuk tabel legacy (tidak mendukung rollback).
 - **Teks latin1/cp1252** — konversi UTF-8 ↔ Windows-1252 lewat `App\Support\LegacyText` (`cut()` untuk kolom `char(n)`), model memakai `App\Casts\LegacyTextCast`; koneksi legacy di-set `PDO::ATTR_CASE => CASE_LOWER` agar nama kolom huruf besar bisa diakses lowercase.
-- **Trigger & stored procedure** — validasi, proteksi hapus, cascade, dan posting saldo (`AccPerkiraanPostSaldoDK`, `MyErrorSP`) ada di trigger/proc database legacy; kode baru menulis baris lalu membiarkan trigger bekerja. Stored procedure dev hanya untuk DB dev/test (lihat bagian *Menyiapkan DB dev/test*).
+- **Trigger & stored procedure** — validasi, proteksi hapus, cascade, dan posting saldo (`AccPerkiraanPostSaldoDK`, `MyErrorSP`) ada di trigger/proc database legacy; kode baru menulis baris lalu membiarkan trigger bekerja. Stored procedure dev hanya untuk DB dev/test (lihat bagian _Menyiapkan DB dev/test_).
 - **Jurnal** — `App\Services\JurnalService::post()` membuat 1 `transaksi_master` + N `transaksi_detail` seimbang (debet = kredit) dan menunjuk sumber lewat `MODUL_ID_SOURCE` (`TAB`/`KRE`) + `TRANS_ID_SOURCE`.
 
 ## Fitur & halaman
 
-| Halaman | Route | Akses |
-|---|---|---|
-| Dashboard | `/dashboard` | semua user login |
-| Nasabah (cari, detail, tambah, edit) | `/nasabah*` | baca: semua; tulis: **admin** |
-| Tabungan (daftar, buka rekening, detail, setor tunai, tarik tunai, transfer OB) | `/tabungan*` | baca: semua; transaksi: **admin/teller/akuntansi** |
-| Pembiayaan (daftar, realisasi, detail, angsuran/pelunasan) | `/kredit*` | baca: semua; transaksi: **admin/teller/akuntansi** |
-| GL: Neraca Percobaan, Buku Besar, Jurnal Umum | `/gl/*` | semua user login |
-| Kuitansi cetak | `/kuitansi/{tab\|kre}/{id}` | semua user login (layout bersih + `window.print()`) |
+| Halaman                                                                         | Route                       | Akses                                               |
+| ------------------------------------------------------------------------------- | --------------------------- | --------------------------------------------------- |
+| Dashboard                                                                       | `/dashboard`                | semua user login                                    |
+| Nasabah (cari, detail, tambah, edit)                                            | `/nasabah*`                 | baca: semua; tulis: **admin**                       |
+| Tabungan (daftar, buka rekening, detail, setor tunai, tarik tunai, transfer OB) | `/tabungan*`                | baca: semua; transaksi: **admin/teller/akuntansi**  |
+| Pembiayaan (daftar, realisasi, detail, angsuran/pelunasan)                      | `/kredit*`                  | baca: semua; transaksi: **admin/teller/akuntansi**  |
+| GL: Neraca Percobaan, Buku Besar, Jurnal Umum                                   | `/gl/*`                     | semua user login                                    |
+| Kuitansi cetak                                                                  | `/kuitansi/{tab\|kre}/{id}` | semua user login (layout bersih + `window.print()`) |
+| Pengguna (daftar, tambah, ubah, aktif/nonaktif, hapus, role)                    | `/users*`                   | kelola: **admin** (`users.manage`)                  |
+| Role & izin akses (daftar, tambah, ubah, hapus, matriks izin)                   | `/roles*`                   | kelola: **admin** (`roles.manage`)                  |
 
-Role: `admin`, `teller`, `akuntansi`. Registrasi mandiri dimatikan; user dibuat admin/seed.
+Role awal: `admin`, `teller`, `akuntansi`; role lain (mis. `pengurus` baca-saja) dapat dibuat lewat `/roles`. Registrasi mandiri dimatikan; akun dibuat admin lewat `/users` atau seed. Role `admin` dilindungi sebagai super-user; user nonaktif tidak dapat login.
 
 ## Menjalankan lokal (dev)
 
@@ -49,7 +51,7 @@ Role: `admin`, `teller`, `akuntansi`. Registrasi mandiri dimatikan; user dibuat 
 1. PHP 8.3 + Composer, Node + npm.
 2. MySQL 5.7 di `127.0.0.1:3306` berisi database `#mysql50#ussi-db` (data lama) dan `ussi_sys` (konfigurasi).
 3. Database `btm_core` (otomatis dibuat `migrate` bila belum ada).
-4. Di DB legacy dev sudah terpasang **stored procedure dev** (`MyErrorSP`, `AccPerkiraanPostSaldoDK`) dan definer trigger yang valid di mesin lokal. Untuk mesin baru tanpa dump lengkap, lihat bagian *Menyiapkan DB dev*.
+4. Di DB legacy dev sudah terpasang **stored procedure dev** (`MyErrorSP`, `AccPerkiraanPostSaldoDK`) dan definer trigger yang valid di mesin lokal. Untuk mesin baru tanpa dump lengkap, lihat bagian _Menyiapkan DB dev_.
 
 ### Langkah
 
@@ -59,7 +61,7 @@ composer install
 npm install
 cp .env.example .env        # lalu isi DB_* / DB_LEGACY_* / DB_SYS_*
 php artisan key:generate
-php artisan migrate         # btm_core: btm_settings, kolom role/legacy_user_id di users, + 3 index legacy
+php artisan migrate         # btm_core: btm_settings, users (+ legacy_user_id, is_active), tabel role/permission, + 3 index legacy
 php artisan db:seed         # settings aplikasi + 3 user dev
 npm run build               # atau: npm run dev (terminal terpisah untuk hot reload)
 php artisan serve --host=127.0.0.1 --port=8000
@@ -69,10 +71,10 @@ Buka `http://127.0.0.1:8000`.
 
 ### Akun dev (password semua: `password`)
 
-| Email | Role |
-|---|---|
-| `admin@btm.local` | admin |
-| `teller@btm.local` | teller |
+| Email                 | Role      |
+| --------------------- | --------- |
+| `admin@btm.local`     | admin     |
+| `teller@btm.local`    | teller    |
 | `akuntansi@btm.local` | akuntansi |
 
 ### Kesehatan data
@@ -107,7 +109,7 @@ app/
   Console/Commands/            Reconcile, MakeTestDb, InstallFeaturesCommand
   Exceptions/                  exception domain (BtmException & turunan)
   Http/Controllers/            Dashboard, Nasabah, Tabungan, Kredit, Gl, Kuitansi
-  Http/Middleware/EnsureRole   middleware role (alias "role")
+  Http/Middleware/             HandleInertiaRequests, EnsureUserIsActive
   Legacy/                      IdGenerator, LegacyLock, DevProcedures
   Models/                      model legacy (LegacyModel) + BtmSetting
   Services/                    JurnalService, TabunganService, KreditService, NasabahService

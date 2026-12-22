@@ -5,15 +5,15 @@ namespace Tests\Feature;
 use App\Exceptions\UnbalancedJournalException;
 use App\Legacy\LegacyLock;
 use App\Models\Perkiraan;
-use App\Services\JurnalService;
+use App\Services\JournalService;
 use Illuminate\Support\Facades\DB;
 use Tests\LegacyTestCase;
 
-class JurnalServiceTest extends LegacyTestCase
+class JournalServiceTest extends LegacyTestCase
 {
     public function test_post_jurnal_seimbang_membuat_master_detail_dan_menggeser_saldo_perkiraan(): void
     {
-        $service = app(JurnalService::class);
+        $service = app(JournalService::class);
 
         $masterId = LegacyLock::run(['transaksi_master', 'transaksi_detail'], function () use ($service) {
             return $service->post(123, 'TAB', '2026-12-19', 'Uji jurnal setoran', [
@@ -61,7 +61,7 @@ class JurnalServiceTest extends LegacyTestCase
 
     public function test_jurnal_tidak_seimbang_ditolak_tanpa_menulis_apa_pun(): void
     {
-        $service = app(JurnalService::class);
+        $service = app(JournalService::class);
 
         try {
             LegacyLock::run(['transaksi_master', 'transaksi_detail'], function () use ($service) {
@@ -84,7 +84,7 @@ class JurnalServiceTest extends LegacyTestCase
 
     public function test_jurnal_kosong_atau_negatif_ditolak(): void
     {
-        $service = app(JurnalService::class);
+        $service = app(JournalService::class);
 
         foreach ([[], [['kode_perk' => '1010101', 'debet' => -1, 'kredit' => 0]], [['kode_perk' => '1010101', 'debet' => 100, 'kredit' => 100]]] as $rows) {
             try {

@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Settings\CalculationController;
 use App\Models\Spp;
+use App\Services\AkadPdf;
+use App\Services\CalculationService;
 use App\Services\SppPdf;
+use App\Services\SppService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -13,10 +15,18 @@ use Inertia\Response;
 
 class SppController extends Controller
 {
-    public function index(): Response
+    public function __construct(
+        private readonly SppService $service,
+        private readonly CalculationService $calculation,
+    ) {}
+
+    public function index(Request $request): Response
     {
+        $search = trim((string) $request->query('q', ''));
+
         return Inertia::render('spp/index', [
-            'spps' => Spp::query()->latest('id')->paginate(15),
+            'spps' => $this->service->paginate($search),
+            'filters' => ['q' => $search],
         ]);
     }
 
@@ -24,7 +34,8 @@ class SppController extends Controller
     {
         return Inertia::render('spp/create', [
             'defaultPembuat' => auth()->user()->name,
-            'feeDefaults' => CalculationController::sppFeeDefaults(),
+            'feeDefaults' => $this->calculation->feeDefaults(),
+            'defaultNoAkad' => $this->calculation->nextNoAkad(),
         ]);
     }
 
@@ -35,7 +46,10 @@ class SppController extends Controller
             'nama_pihak_2' => ['required', 'string', 'max:100'],
             'nama_pihak_3' => ['required', 'string', 'max:100'],
             'nama_pihak_4' => ['required', 'string', 'max:100'],
-            'no_akad' => ['required', 'string', 'max:50'],
+            'alamat_pihak_1' => ['required', 'string', 'max:255'],
+            'ktp_pihak_1' => ['required', 'string', 'max:30'],
+            'jaminan' => ['nullable', 'string', 'max:255'],
+            'no_akad' => ['required', 'string', 'max:50', 'regex:/^[0-9]+$/'],
             'payment_type' => ['required', 'string', 'max:100'],
             'tanggal_pencairan' => ['required', 'date'],
             'plafon' => ['required', 'numeric', 'min:0'],
@@ -47,10 +61,7 @@ class SppController extends Controller
             'pembiayaan_murabaah' => ['required', 'numeric', 'min:0'],
         ]);
 
-        $spp = Spp::create([
-            ...$data,
-            'user_id' => auth()->id(),
-        ]);
+        $spp = $this->service->create($data, (int) auth()->id());
 
         return redirect()->route('spp.show', $spp)->with('success', 'SPP tersimpan.');
     }
@@ -67,6 +78,16 @@ class SppController extends Controller
         $filename = 'SPP-'.preg_replace('/[^A-Za-z0-9._-]+/', '-', (string) ($spp->no_akad ?: $spp->id)).'.pdf';
 
         return response(app(SppPdf::class)->generate($spp), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$filename.'"',
+        ]);
+    }
+
+    public function akad(Spp $spp): HttpResponse
+    {
+        $filename = 'AKAD-'.preg_replace('/[^A-Za-z0-9._-]+/', '-', (string) ($spp->no_akad ?: $spp->id)).'.pdf';
+
+        return response(app(AkadPdf::class)->generate($spp), 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="'.$filename.'"',
         ]);

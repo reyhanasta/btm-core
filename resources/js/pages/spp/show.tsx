@@ -14,6 +14,9 @@ type Spp = {
     nama_pihak_2: string;
     nama_pihak_3: string;
     nama_pihak_4: string;
+    alamat_pihak_1: string;
+    ktp_pihak_1: string;
+    jaminan: string | null;
     no_akad: string;
     payment_type: string;
     tanggal_pencairan: string | null;
@@ -69,6 +72,14 @@ export default function SppShow({ spp }: { spp: Spp }) {
                                 Kembali
                             </Link>
                             <Link
+                                href={`/spp/${spp.id}/akad/pdf`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={btnSecondary}
+                            >
+                                Cetak Akad
+                            </Link>
+                            <Link
                                 href={`/spp/${spp.id}/pdf`}
                                 target="_blank"
                                 rel="noopener noreferrer"
@@ -86,6 +97,14 @@ export default function SppShow({ spp }: { spp: Spp }) {
                         {row('Nama Pihak 2', spp.nama_pihak_2)}
                         {row('Nama Pihak 3', spp.nama_pihak_3)}
                         {row('Nama Pihak 4', spp.nama_pihak_4)}
+                        {row('Alamat Debitur', spp.alamat_pihak_1)}
+                        {row(
+                            'No KTP',
+                            <span className="font-mono">
+                                {spp.ktp_pihak_1}
+                            </span>,
+                        )}
+                        {row('Jaminan', spp.jaminan || '—')}
                         {row(
                             'Nomor Aqad',
                             <span className="font-mono">{spp.no_akad}</span>,

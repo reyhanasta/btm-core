@@ -2,120 +2,121 @@
 name: BTM Core
 description: Emerald-inked ledger workspace for a sharia cooperative — border-first surfaces, tabular figures, full light/dark parity.
 colors:
-  emerald-ink: "oklch(0.6373 0.1362 162.517)"
-  emerald-on: "oklch(0.9915 0.0116 174.2431)"
-  emerald-deep: "oklch(0.4406 0.074 167.5116)"
-  emerald-accent: "oklch(0.4575 0.0843 166.157)"
-  forest-ink: "oklch(0.2464 0.0358 168.9829)"
-  paper: "oklch(0.9934 0.0017 174.535)"
-  card: "oklch(1 0 0)"
-  mist: "oklch(0.9593 0.0088 174.3186)"
-  fog: "oklch(0.9572 0.0053 174.4257)"
-  haze: "oklch(0.9498 0.0187 174.0039)"
-  line: "oklch(0.9161 0.0142 174.1306)"
-  sage: "oklch(0.5836 0.0427 172.2348)"
-  alert: "oklch(0.6356 0.2082 25.3782)"
-  night: "oklch(0.1396 0.0125 174.6891)"
-  night-panel: "oklch(0.17 0.017 171.5548)"
-  night-ink: "oklch(0.9861 0.0023 174.5175)"
-  emerald-glow: "oklch(0.7678 0.1655 162.189)"
-  night-line: "oklch(0.2852 0.0226 172.0143)"
-  night-mist: "oklch(0.2539 0.023 171.5789)"
-  night-sage: "oklch(0.7443 0.032 173.2696)"
-  night-alert: "oklch(0.4344 0.1466 25.7809)"
+    emerald-ink: 'oklch(0.6373 0.1362 162.517)'
+    emerald-action: 'oklch(0.52 0.13 162.517)'
+    emerald-on: 'oklch(0.9915 0.0116 174.2431)'
+    emerald-deep: 'oklch(0.4406 0.074 167.5116)'
+    emerald-accent: 'oklch(0.4575 0.0843 166.157)'
+    forest-ink: 'oklch(0.2464 0.0358 168.9829)'
+    paper: 'oklch(0.9934 0.0017 174.535)'
+    card: 'oklch(1 0 0)'
+    mist: 'oklch(0.9593 0.0088 174.3186)'
+    fog: 'oklch(0.9572 0.0053 174.4257)'
+    haze: 'oklch(0.9498 0.0187 174.0039)'
+    line: 'oklch(0.9161 0.0142 174.1306)'
+    sage: 'oklch(0.52 0.05 172)'
+    alert: 'oklch(0.55 0.2 25.4)'
+    night: 'oklch(0.1396 0.0125 174.6891)'
+    night-panel: 'oklch(0.17 0.017 171.5548)'
+    night-ink: 'oklch(0.9861 0.0023 174.5175)'
+    emerald-glow: 'oklch(0.7678 0.1655 162.189)'
+    night-line: 'oklch(0.2852 0.0226 172.0143)'
+    night-mist: 'oklch(0.2539 0.023 171.5789)'
+    night-sage: 'oklch(0.7443 0.032 173.2696)'
+    night-alert: 'oklch(0.4344 0.1466 25.7809)'
 typography:
-  title:
-    fontFamily: "Inter, sans-serif"
-    fontSize: "1.25rem"
-    fontWeight: 600
-    lineHeight: "1.75rem"
-    letterSpacing: "-0.01em"
-  body:
-    fontFamily: "Inter, sans-serif"
-    fontSize: "0.875rem"
-    fontWeight: 400
-    lineHeight: "1.25rem"
-    letterSpacing: "-0.01em"
-  label:
-    fontFamily: "Inter, sans-serif"
-    fontSize: "0.875rem"
-    fontWeight: 500
-    lineHeight: "1.25rem"
-    letterSpacing: "-0.01em"
-  eyebrow:
-    fontFamily: "Inter, sans-serif"
-    fontSize: "0.75rem"
-    fontWeight: 500
-    lineHeight: "1rem"
-    letterSpacing: "0.015em"
-  mono:
-    fontFamily: "JetBrains Mono, monospace"
-    fontSize: "0.875rem"
-    fontWeight: 400
-    lineHeight: "1.25rem"
-    letterSpacing: "-0.01em"
+    title:
+        fontFamily: 'Inter, sans-serif'
+        fontSize: '1.25rem'
+        fontWeight: 600
+        lineHeight: '1.75rem'
+        letterSpacing: '-0.01em'
+    body:
+        fontFamily: 'Inter, sans-serif'
+        fontSize: '0.875rem'
+        fontWeight: 400
+        lineHeight: '1.25rem'
+        letterSpacing: '-0.01em'
+    label:
+        fontFamily: 'Inter, sans-serif'
+        fontSize: '0.875rem'
+        fontWeight: 500
+        lineHeight: '1.25rem'
+        letterSpacing: '-0.01em'
+    eyebrow:
+        fontFamily: 'Inter, sans-serif'
+        fontSize: '0.75rem'
+        fontWeight: 500
+        lineHeight: '1rem'
+        letterSpacing: '0.015em'
+    mono:
+        fontFamily: 'JetBrains Mono, monospace'
+        fontSize: '0.875rem'
+        fontWeight: 400
+        lineHeight: '1.25rem'
+        letterSpacing: '-0.01em'
 rounded:
-  sm: "0.35rem"
-  md: "0.475rem"
-  lg: "0.6rem"
-  xl: "0.85rem"
+    sm: '0.35rem'
+    md: '0.475rem'
+    lg: '0.6rem'
+    xl: '0.85rem'
 spacing:
-  base: "0.25rem"
-  xs: "0.5rem"
-  sm: "0.75rem"
-  md: "1rem"
-  lg: "1.5rem"
-  xl: "2rem"
-  xxl: "3rem"
+    base: '0.25rem'
+    xs: '0.5rem'
+    sm: '0.75rem'
+    md: '1rem'
+    lg: '1.5rem'
+    xl: '2rem'
+    xxl: '3rem'
 components:
-  button-primary:
-    backgroundColor: "{colors.emerald-ink}"
-    textColor: "{colors.emerald-on}"
-    rounded: "{rounded.md}"
-    padding: "0 1rem"
-    height: "2.25rem"
-  button-primary-hover:
-    backgroundColor: "oklch(0.6373 0.1362 162.517 / 0.9)"
-    textColor: "{colors.emerald-on}"
-    rounded: "{rounded.md}"
-    padding: "0 1rem"
-    height: "2.25rem"
-  button-outline:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.forest-ink}"
-    rounded: "{rounded.md}"
-    padding: "0 1rem"
-    height: "2.25rem"
-  button-ghost:
-    backgroundColor: "transparent"
-    textColor: "{colors.forest-ink}"
-    rounded: "{rounded.md}"
-    padding: "0 1rem"
-    height: "2.25rem"
-  input:
-    backgroundColor: "transparent"
-    textColor: "{colors.forest-ink}"
-    rounded: "{rounded.md}"
-    padding: "0.25rem 0.75rem"
-    height: "2.25rem"
-  badge:
-    backgroundColor: "{colors.emerald-ink}"
-    textColor: "{colors.emerald-on}"
-    rounded: "{rounded.md}"
-    padding: "0.125rem 0.5rem"
-  stat-card:
-    backgroundColor: "{colors.card}"
-    textColor: "{colors.forest-ink}"
-    rounded: "{rounded.xl}"
-    padding: "1rem"
-  table-panel:
-    backgroundColor: "{colors.card}"
-    textColor: "{colors.forest-ink}"
-    rounded: "{rounded.xl}"
-  kuitansi-sheet:
-    backgroundColor: "oklch(1 0 0)"
-    textColor: "oklch(0 0 0)"
-    padding: "1.5rem"
+    button-primary:
+        backgroundColor: '{colors.emerald-ink}'
+        textColor: '{colors.emerald-on}'
+        rounded: '{rounded.md}'
+        padding: '0 1rem'
+        height: '2.25rem'
+    button-primary-hover:
+        backgroundColor: 'oklch(0.6373 0.1362 162.517 / 0.9)'
+        textColor: '{colors.emerald-on}'
+        rounded: '{rounded.md}'
+        padding: '0 1rem'
+        height: '2.25rem'
+    button-outline:
+        backgroundColor: '{colors.paper}'
+        textColor: '{colors.forest-ink}'
+        rounded: '{rounded.md}'
+        padding: '0 1rem'
+        height: '2.25rem'
+    button-ghost:
+        backgroundColor: 'transparent'
+        textColor: '{colors.forest-ink}'
+        rounded: '{rounded.md}'
+        padding: '0 1rem'
+        height: '2.25rem'
+    input:
+        backgroundColor: 'transparent'
+        textColor: '{colors.forest-ink}'
+        rounded: '{rounded.md}'
+        padding: '0.25rem 0.75rem'
+        height: '2.25rem'
+    badge:
+        backgroundColor: '{colors.emerald-ink}'
+        textColor: '{colors.emerald-on}'
+        rounded: '{rounded.md}'
+        padding: '0.125rem 0.5rem'
+    stat-card:
+        backgroundColor: '{colors.card}'
+        textColor: '{colors.forest-ink}'
+        rounded: '{rounded.xl}'
+        padding: '1rem'
+    table-panel:
+        backgroundColor: '{colors.card}'
+        textColor: '{colors.forest-ink}'
+        rounded: '{rounded.xl}'
+    kuitansi-sheet:
+        backgroundColor: 'oklch(1 0 0)'
+        textColor: 'oklch(0 0 0)'
+        padding: '1.5rem'
 ---
 
 # Design System: BTM Core
@@ -129,6 +130,7 @@ BTM Core should read as a calm, precise instrument resting on a bookkeeper's des
 The incumbent execution is already coherent: Inter sets the UI at a compact scale with a global `-0.01em` tracking, JetBrains Mono marks every account number and receipt number, and a single emerald accent runs through an otherwise near-neutral, green-tinted palette that inverts cleanly into a deep green-black dark theme. Cards and tables are bounded by 1px lines and tonal paper steps, with elevation held to whisper-level shadows under 6% opacity. The printed kuitansi deliberately exits the system into pure white and black with heavy rules.
 
 **Key Characteristics:**
+
 - Cooperative Emerald: emerald ink used for action, focus, and identity over a cool, green-tinted paper neutral ramp
 - Flat ledger structure: 1px hairline borders and tonal surface steps do the layering; shadows stay at 3–6% green-tinted whisper level
 - Titles at 1.25rem semibold, dense 0.875rem UI text, and tabular numerals for every money value
@@ -143,9 +145,10 @@ Cooperative Emerald: one institutional emerald accent over cool, green-hued neut
 
 ### Primary
 
-- **Emerald Ink** (`oklch(0.6373 0.1362 162.517)`): the single interactive accent in light mode — primary button fills, text links and underlined account links, focus rings, progress bar, active pagination page. Hover uses 90% alpha (`bg-primary/90`).
+- **Emerald Ink** (`oklch(0.6373 0.1362 162.517)`): brand/identity emerald — the sidebar logo tile and decorative identity surfaces; 90% alpha (`bg-primary/90`) hover variants.
+- **Emerald Action** (`oklch(0.52 0.13 162.517)`): the `--primary` action ink in light mode — primary button fills, text links and underlined account links, focus rings, progress bar, active pagination page. Darkened from Emerald Ink to pass WCAG AA (4.95:1) against Emerald On; same hue family.
 - **Emerald On** (`oklch(0.9915 0.0116 174.2431)`): foreground on emerald fills (primary button text, selected pagination text).
-- **Emerald Glow** (`oklch(0.7678 0.1655 162.189)`): the dark-mode counterpart for primary, ring, and sidebar primary.
+- **Emerald Glow** (`oklch(0.7678 0.1655 162.189)`): the dark-mode counterpart for primary, ring, and sidebar primary; dark `--primary-foreground` is Forest Ink (`oklch(0.2464 0.0358 168.9829)`, 8.2:1 on the glow), not Emerald On.
 
 ### Secondary
 
@@ -154,7 +157,7 @@ Cooperative Emerald: one institutional emerald accent over cool, green-hued neut
 
 ### Tertiary
 
-- **Alert** (`oklch(0.6356 0.2082 25.3782)` light, `oklch(0.4344 0.1466 25.7809)` dark — `night-alert`): destructive buttons and badges, invalid field borders. Inline flash and field-error colors instead use Tailwind palette utilities directly: success flash `green-50` / `green-300` / `green-800` (dark: `green-950` / `green-800` / `green-200`); error flash `red-50` / `red-300` / `red-800` (dark: `red-950` / `red-800` / `red-200`); field errors `red-600` (dark: `red-400`); credit/mutation rows `green-700` (dark: `green-400`), debit rows `red-600`.
+- **Alert** (`oklch(0.55 0.2 25.4)` light — darkened from 3.8:1 to 5.4:1 against its foreground for WCAG AA — `oklch(0.4344 0.1466 25.7809)` dark — `night-alert`): destructive buttons and badges, invalid field borders. Inline flash and field-error colors instead use Tailwind palette utilities directly: success flash `green-50` / `green-300` / `green-800` (dark: `green-950` / `green-800` / `green-200`); error flash `red-50` / `red-300` / `red-800` (dark: `red-950` / `red-800` / `red-200`); field errors `red-600` (dark: `red-400`); credit/mutation rows `green-700` (dark: `green-400`), debit rows `red-600`.
 
 ### Neutral
 
@@ -164,7 +167,7 @@ Cooperative Emerald: one institutional emerald accent over cool, green-hued neut
 - **Fog** (`oklch(0.9572 0.0053 174.4257)`): muted surfaces; table headers use 50% (`bg-muted/50`) and row hover 30% (`hover:bg-muted/30`).
 - **Haze** (`oklch(0.9498 0.0187 174.0039)`): accent hover surface for outline buttons, ghost buttons, nav, and appearance tabs; selected settings nav uses `bg-muted`.
 - **Line** (`oklch(0.9161 0.0142 174.1306)`): shared 1px border and input outline across cards, tables, inputs, panels, pagination links.
-- **Sage** (`oklch(0.5836 0.0427 172.2348)`): muted-foreground for descriptions, field hints, stat eyebrows, placeholder text, and metadata.
+- **Sage** (`oklch(0.52 0.05 172)`): muted-foreground for descriptions, field hints, stat eyebrows, placeholder text, and metadata.
 - **Forest Ink** (`oklch(0.2464 0.0358 168.9829)`): primary body foreground in light mode.
 - **Night** (`oklch(0.1396 0.0125 174.6891)`): dark-mode background (also the inline HTML dark background).
 - **Night Panel** (`oklch(0.17 0.017 171.5548)`): dark-mode card and table surface.
@@ -201,6 +204,7 @@ Cooperative Emerald: one institutional emerald accent over cool, green-hued neut
 The app shell is shadcn `Sidebar` with `variant="inset"` and `collapsible="icon"`: a fixed left rail on a slightly darker paper tone, an inset rounded main panel, and a sticky top header (`h-16`, shrinking to `h-12` when the rail collapses) with a sidebar trigger and breadcrumbs, separated by `border-b border-sidebar-border/50` at `px-6 md:px-4`. Page content renders directly inside the inset with `p-4`; there is no max-width page container, so tables and panels use the full available width.
 
 Within pages:
+
 - Stat and link-card grids: `grid gap-4 sm:grid-cols-2 xl:grid-cols-4`.
 - Detail summary panels: `grid gap-3 rounded-xl border bg-card p-4 text-sm sm:grid-cols-4` (GL/other dense tables may use `sm:grid-cols-2`).
 - Tabungan transaction panels: `grid gap-4 lg:grid-cols-3` for Setoran / Penarikan / Transfer forms.
@@ -216,6 +220,7 @@ Spacing follows the 0.25rem base (`--spacing`), with recurring steps at 0.5rem (
 Depth is flat and border-led: 1px `--border` / `--input` hairlines and tonal steps (paper → card → fog/mist) separate surfaces. Shadows are optional whisper-depth in light mode and deepen slightly in dark mode; they are all green-tinted in light mode (`hsl(160 50% 10%)` at 3–6% opacity) and black-based in dark mode.
 
 **Shadow Vocabulary**
+
 - `--shadow-xs`: `0px 4px 12px 0px hsl(160 50% 10% / 0.03)` (dark: `0px 6px 20px 0px hsl(0 0% 0% / 0.23)`) — stat cards, buttons, inputs, appearance active tab, dashboard link cards.
 - `--shadow-sm`: `0px 4px 12px 0px hsl(160 50% 10% / 0.06), 0px 1px 2px -1px hsl(160 50% 10% / 0.06)` (dark: `0px 6px 20px 0px hsl(0 0% 0% / 0.45), 0px 1px 2px -1px hsl(0 0% 0% / 0.45)`) — shadcn `Card` surfaces and the inset sidebar panel.
 - `--shadow-md` / `--shadow-lg`: same ambient line plus `0px 2px 4px -1px` / `0px 4px 6px -1px` at 0.06 — floating dropdown menus (`shadow-md`) and dialogs (`shadow-lg`).
@@ -263,7 +268,7 @@ Character: an official paper receipt that steps outside the theme. The route ren
 
 ### Do:
 
-- **Do** use the emerald primary token (`--primary`: `oklch(0.6373 0.1362 162.517)` light / `oklch(0.7678 0.1655 162.189)` dark) for actions, links, focus rings, and active pagination.
+- **Do** use the emerald primary token (`--primary`: `oklch(0.52 0.13 162.517)` light / `oklch(0.7678 0.1655 162.189)` dark; dark `--primary-foreground` is Forest Ink, not Emerald On) for actions, links, focus rings, and active pagination.
 - **Do** build panels as `rounded-xl border bg-card p-4` and controls as `rounded-md` at `h-9`.
 - **Do** right-align numeric cells and values with `tabular-nums`; use `font-mono` for ledger identifiers and receipt numbers.
 - **Do** use `text-muted-foreground` for secondary labels and metadata; uppercase `text-xs tracking-wide` only for stat eyebrows.

@@ -13,21 +13,98 @@ use App\Models\KreIntegrasi;
 use App\Models\Kretrans;
 use App\Models\Nasabah;
 use App\Support\LegacyText;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Operasi pembiayaan: realisasi (pencairan tunai) dan pembayaran angsuran.
  * Akun jurnal diambil dari baris kre_integrasi sesuai kredit.kode_integrasi.
  */
-class KreditService
+class LoanService
 {
     private const LOCK_TABLES = [
         'kredit', 'kretrans', 'kre_integrasi', 'nasabah', 'transaksi_master', 'transaksi_detail',
     ];
 
-    public function __construct(private readonly JurnalService $jurnal) {}
+    public function __construct(private readonly JournalService $journal) {}
 
-    public function realisasi(array $in, int $userId): Kredit
+    public function paginate(string $search = '', mixed $status = null): LengthAwarePaginator
+    {
+        return Kredit::query()
+            ->with('nasabah:nasabah_id,nama_nasabah')
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($where) use ($search) {
+                    $where->where('no_rekening', 'like', "%{$search}%")
+                        ->orWhereHas('nasabah', fn ($customer) => $customer->where('nama_nasabah', 'like', "%{$search}%"));
+                });
+            })
+            ->when(in_array($status, ['1', '2'], true), fn ($query) => $query->where('status', (int) $status))
+            ->orderByDesc('tgl_realisasi')
+            ->orderByDesc('no_rekening')
+            ->paginate(25)
+            ->withQueryString();
+    }
+
+    /**
+     * @return array{selected: ?Nasabah, results: Collection<int, Nasabah>, integrasi: Collection<int, KreIntegrasi>}
+     */
+    public function creationContext(string $search = '', string $customerId = ''): array
+    {
+        $selected = $customerId !== '' ? Nasabah::query()->find($customerId) : null;
+
+        $results = collect();
+        if ($search !== '') {
+            $results = Nasabah::query()
+                ->select(['nasabah_id', 'nama_nasabah', 'alamat', 'jenis_kelamin'])
+                ->where(function ($query) use ($search) {
+                    $query->where('nama_nasabah', 'like', "%{$search}%")
+                        ->orWhere('nasabah_id', 'like', "%{$search}%");
+                })
+                ->orderBy('nasabah_id')
+                ->limit(20)
+                ->get();
+        }
+
+        $integrations = KreIntegrasi::query()
+            ->orderBy('kode_integrasi')
+            ->get(['kode_integrasi', 'deskripsi_integrasi', 'type_kredit_default']);
+
+        return [
+            'selected' => $selected,
+            'results' => $results,
+            'integrasi' => $integrations,
+        ];
+    }
+
+    /**
+     * @return array{kredit: Kredit, trans: LengthAwarePaginator, integrasi: array<string, mixed>|null, angsuran_terakhir: int}
+     */
+    public function detail(string $accountNumber): array
+    {
+        $loan = Kredit::query()
+            ->with('nasabah:nasabah_id,nama_nasabah')
+            ->where('no_rekening', $accountNumber)
+            ->firstOrFail();
+
+        $transactions = Kretrans::query()
+            ->where('no_rekening', $accountNumber)
+            ->orderByDesc('kretrans_id')
+            ->paginate(25)
+            ->withQueryString();
+
+        $integration = KreIntegrasi::query()->where('kode_integrasi', $loan->kode_integrasi)->first();
+        $lastInstallment = (int) Kretrans::query()->where('no_rekening', $accountNumber)->max('angsuran_ke');
+
+        return [
+            'kredit' => $loan,
+            'trans' => $transactions,
+            'integrasi' => $integration?->only(['kode_integrasi', 'deskripsi_integrasi']),
+            'angsuran_terakhir' => $lastInstallment,
+        ];
+    }
+
+    public function disburse(array $in, int $userId): Kredit
     {
         $jmlPinjaman = round((float) ($in['jml_pinjaman'] ?? 0), 2);
         $jmlAngsuran = (int) ($in['jml_angsuran'] ?? 0);
@@ -123,7 +200,7 @@ class KreditService
                 'jam' => $jam,
             ]);
 
-            $this->jurnal->post($id, 'KRE', $tgl, $keterangan, [
+            $this->journal->post($id, 'KRE', $tgl, $keterangan, [
                 ['kode_perk' => $integrasi->kode_perk_kredit, 'debet' => $jmlPinjaman, 'kredit' => 0],
                 ['kode_perk' => BtmSetting::get('kas_perk_tunai', '1010101'), 'debet' => 0, 'kredit' => $jmlPinjaman],
             ], $userId);
@@ -132,7 +209,7 @@ class KreditService
         });
     }
 
-    public function angsuran(
+    public function payInstallment(
         string $noRekening,
         float $pokok,
         float $bunga,
@@ -230,7 +307,7 @@ class KreditService
                 $rows[] = ['kode_perk' => $integrasi->kode_perk_denda, 'debet' => 0, 'kredit' => $denda];
             }
 
-            $this->jurnal->post($id, 'KRE', $tgl, $keterangan, $rows, $userId);
+            $this->journal->post($id, 'KRE', $tgl, $keterangan, $rows, $userId);
 
             return Kretrans::query()->find($id);
         });

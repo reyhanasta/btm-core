@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
  * Harus dipanggil dari dalam LegacyLock (pemanggil memegang lock) —
  * tabel transaksi_master & transaksi_detail harus termasuk daftar lock.
  */
-class JurnalService
+class JournalService
 {
     /**
      * @param  list<array{kode_perk: string, debet: float|int|string, kredit: float|int|string}>  $rows

@@ -7,9 +7,10 @@ use App\Exceptions\NasabahTerpakaiException;
 use App\Legacy\LegacyLock;
 use App\Models\BtmSetting;
 use App\Models\Nasabah;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
-class NasabahService
+class CustomerService
 {
     /** Field yang boleh diisi dari form (whitelist). */
     private const FIELDS = [
@@ -18,6 +19,50 @@ class NasabahService
         'propinsi', 'sandi_pekerjaan', 'alamat_ktp', 'alamat_surat', 'email', 'hp',
         'tempat_bekerja', 'nama_kantor', 'kodepos', 'npwp', 'nama_ibu_kandung', 'nama_alias',
     ];
+
+    public function paginate(string $search = ''): LengthAwarePaginator
+    {
+        return Nasabah::query()
+            ->withCount(['tabung', 'kredit'])
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($where) use ($search) {
+                    $where->where('nama_nasabah', 'like', "%{$search}%")
+                        ->orWhere('nasabah_id', 'like', "%{$search}%");
+                });
+            })
+            ->orderBy('nasabah_id')
+            ->select([
+                'nasabah_id', 'nama_nasabah', 'alamat', 'telpon', 'jenis_kelamin',
+                'kota_kab', 'propinsi', 'tgl_register',
+            ])
+            ->paginate(25)
+            ->withQueryString();
+    }
+
+    public function find(string $customerId): Nasabah
+    {
+        return Nasabah::query()->findOrFail($customerId);
+    }
+
+    public function detail(string $customerId): Nasabah
+    {
+        return Nasabah::query()->with(['tabung', 'kredit'])->findOrFail($customerId);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function references(): array
+    {
+        $connection = DB::connection('legacy');
+
+        return [
+            'agama' => $connection->table('css_kode_agama')->orderBy('deskripsi')->pluck('deskripsi'),
+            'identitas' => $connection->table('css_kode_jenis_identitas')->orderBy('jenis_id')->get(['jenis_id', 'nama_identitas']),
+            'pekerjaan' => $connection->table('css_kode_pekerjaan')->orderBy('kode_pekerjaan')->get(['kode_pekerjaan', 'deskripsi_pekerjaan']),
+            'propinsi' => $connection->table('css_kode_propvinsi')->orderBy('kode_provinsi')->get(['kode_provinsi', 'nama_provinsi']),
+        ];
+    }
 
     public function create(array $in, int $userId, ?string $tgl = null): Nasabah
     {

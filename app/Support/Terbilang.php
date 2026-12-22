@@ -9,11 +9,15 @@ class Terbilang
         '', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas',
     ];
 
+    /** Angka → terbilang tanpa satuan (mis. 21 → "dua puluh satu"). */
+    public static function words(float $nilai): string
+    {
+        return trim(preg_replace('/\s+/', ' ', self::ucap((int) floor(abs($nilai)))));
+    }
+
     public static function make(float $nilai): string
     {
-        $bulat = (int) floor(abs($nilai));
-
-        return trim(preg_replace('/\s+/', ' ', self::ucap($bulat))).' rupiah';
+        return self::words($nilai).' rupiah';
     }
 
     private static function ucap(int $n): string

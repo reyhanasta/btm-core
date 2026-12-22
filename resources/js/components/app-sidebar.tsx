@@ -8,6 +8,8 @@ import {
     PiggyBank,
     Scale,
     Settings,
+    ShieldCheck,
+    UserCog,
     Users,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
@@ -23,6 +25,7 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
+import { useAuthUser } from '@/lib/btm';
 import type { NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
@@ -34,12 +37,36 @@ const mainNavItems: NavItem[] = [
     { title: 'Neraca Percobaan', href: '/gl/neraca-percobaan', icon: Scale },
     { title: 'Buku Besar', href: '/gl/buku-besar', icon: BookOpen },
     { title: 'Jurnal Umum', href: '/gl/jurnal', icon: ListTree },
-    { title: 'Pengaturan', href: '/settings/calculation', icon: Settings },
+    {
+        title: 'Pengguna',
+        href: '/users',
+        icon: UserCog,
+        permission: 'users.manage',
+    },
+    {
+        title: 'Role & Izin',
+        href: '/roles',
+        icon: ShieldCheck,
+        permission: 'roles.manage',
+    },
+    {
+        title: 'Pengaturan',
+        href: '/settings/calculation',
+        icon: Settings,
+        permission: 'settings.manage',
+    },
 ];
 
 const footerNavItems: NavItem[] = [];
 
 export function AppSidebar() {
+    const user = useAuthUser();
+    const mainNav = mainNavItems.filter(
+        (item) =>
+            !item.permission ||
+            (user?.permissions?.includes(item.permission) ?? false),
+    );
+
     return (
         <Sidebar collapsible="icon" variant="inset">
             <SidebarHeader>
@@ -55,7 +82,7 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-                <NavMain items={mainNavItems} />
+                <NavMain items={mainNav} />
             </SidebarContent>
 
             <SidebarFooter>
