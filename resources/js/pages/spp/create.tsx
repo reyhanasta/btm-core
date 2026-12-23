@@ -285,8 +285,12 @@ export default function SppCreate({
             ? `Pilih plafon untuk menghitung otomatis biaya provisi (${provisiPercent}%) dan pendapatan murabahah (10%).`
             : 'Pilih plafon untuk menghitung otomatis pendapatan murabahah (10%).';
 
+    // Potongan termasuk fee meterai agar total debet dan kredit selalu balance.
     const potonganBiaya =
-        num(data.biaya_profisi) + num(data.biaya_adm) + num(data.biaya_materai);
+        num(data.biaya_profisi) +
+        num(data.biaya_adm) +
+        num(data.biaya_materai) +
+        num(data.fee_materai);
     const jumlahDibayarkan = num(data.plafon) - potonganBiaya;
     const totalDebet = num(data.pembiayaan_murabaah);
     const totalKredit =

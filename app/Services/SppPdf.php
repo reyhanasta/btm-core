@@ -42,7 +42,7 @@ class SppPdf
         $pendapatanMurabaah = (float) $spp->pendapatan_murabaah;
         $pembiayaanMurabaah = (float) $spp->pembiayaan_murabaah;
 
-        $potonganBiaya = $biayaProfisi + $biayaAdm + $biayaMaterai;
+        $potonganBiaya = $biayaProfisi + $biayaAdm + $biayaMaterai + $feeMaterai;
         $biayaTotal = $plafon - $potonganBiaya;
         $totalKredit = $biayaAdm + $biayaProfisi + $biayaMaterai + $feeMaterai + $pendapatanMurabaah + $biayaTotal;
 

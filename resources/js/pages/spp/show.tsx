@@ -197,8 +197,12 @@ function KpiCard({
 export default function SppShow({ spp }: { spp: Spp }) {
     const errors = usePage().props.errors as Record<string, string>;
     const num = (value: string | number) => Number(value || 0);
+    // Potongan termasuk fee meterai agar total debet dan kredit selalu balance.
     const potonganBiaya =
-        num(spp.biaya_profisi) + num(spp.biaya_adm) + num(spp.biaya_materai);
+        num(spp.biaya_profisi) +
+        num(spp.biaya_adm) +
+        num(spp.biaya_materai) +
+        num(spp.fee_materai);
     const jumlahDibayarkan = num(spp.plafon) - potonganBiaya;
     const totalDebet = num(spp.pembiayaan_murabaah);
     const totalKredit =

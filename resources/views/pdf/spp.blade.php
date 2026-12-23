@@ -185,6 +185,10 @@
                 <td class="label">Meterai</td>
                 <td class="value">{{ $d['biaya_materai'] }}</td>
             </tr>
+            <tr>
+                <td class="label">Fee Meterai</td>
+                <td class="value">{{ $d['fee_materai'] }}</td>
+            </tr>
             <tr class="bold">
                 <td class="label">Jumlah Potongan</td>
                 <td class="value">{{ $d['potongan_biaya'] }}</td>
