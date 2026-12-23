@@ -60,6 +60,7 @@ class AkadPdf
             'ktp_pihak_kedua' => (string) $spp->ktp_pihak_1,
             'no_ktp' => (string) $spp->ktp_pihak_1,
             'jaminan' => (string) $spp->jaminan,
+            'usaha' => (string) ($spp->usaha ?: 'jualan RUJAK BUAH'),
             'jml_pembiayaan' => $this->rupiah((float) $spp->plafon),
             'nisbah' => $this->rupiah((float) $spp->pendapatan_murabaah),
             'jml_utang' => $this->rupiah((float) $spp->pembiayaan_murabaah),

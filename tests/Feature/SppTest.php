@@ -37,6 +37,7 @@ class SppTest extends LegacyTestCase
             'alamat_pihak_1' => 'JL. MERDEKA NO. 12, KAMPUNG DAGANG',
             'ktp_pihak_1' => '1402110101800001',
             'jaminan' => 'Seluruh barang dagangan',
+            'usaha' => 'jualan RUJAK BUAH',
             'no_akad' => '100',
             'payment_type' => 'MURABAHAH',
             'tanggal_pencairan' => '2026-12-21',
@@ -94,6 +95,7 @@ class SppTest extends LegacyTestCase
         $this->assertSame('JL. MERDEKA NO. 12, KAMPUNG DAGANG', $row->alamat_pihak_1);
         $this->assertSame('1402110101800001', $row->ktp_pihak_1);
         $this->assertSame('Seluruh barang dagangan', $row->jaminan);
+        $this->assertSame('jualan RUJAK BUAH', $row->usaha);
         $this->assertSame($admin->id, (int) $row->user_id);
         $this->assertSame('2026-12-21', $spp->tanggal_pencairan?->format('Y-m-d'));
 

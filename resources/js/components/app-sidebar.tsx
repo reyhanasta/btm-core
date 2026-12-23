@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import {
     BookOpen,
+    Contact,
     FileSignature,
     Landmark,
     LayoutGrid,
@@ -53,6 +54,12 @@ const mainNavItems: NavItem[] = [
         title: 'Pengaturan',
         href: '/settings/calculation',
         icon: Settings,
+        permission: 'settings.manage',
+    },
+    {
+        title: 'Pihak SPP',
+        href: '/settings/pihak',
+        icon: Contact,
         permission: 'settings.manage',
     },
 ];

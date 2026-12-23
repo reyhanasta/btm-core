@@ -6,6 +6,7 @@ use App\Models\Spp;
 use App\Services\AkadPdf;
 use App\Services\CalculationService;
 use App\Services\SppPdf;
+use App\Services\SppPihakService;
 use App\Services\SppService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,6 +19,7 @@ class SppController extends Controller
     public function __construct(
         private readonly SppService $service,
         private readonly CalculationService $calculation,
+        private readonly SppPihakService $pihak,
     ) {}
 
     public function index(Request $request): Response
@@ -36,6 +38,7 @@ class SppController extends Controller
             'defaultPembuat' => auth()->user()->name,
             'feeDefaults' => $this->calculation->feeDefaults(),
             'defaultNoAkad' => $this->calculation->nextNoAkad(),
+            'pihakDefaults' => $this->pihak->defaults(),
         ]);
     }
 
@@ -49,6 +52,7 @@ class SppController extends Controller
             'alamat_pihak_1' => ['required', 'string', 'max:255'],
             'ktp_pihak_1' => ['required', 'string', 'max:30'],
             'jaminan' => ['nullable', 'string', 'max:255'],
+            'usaha' => ['nullable', 'string', 'max:100'],
             'no_akad' => ['required', 'string', 'max:50', 'regex:/^[0-9]+$/'],
             'payment_type' => ['required', 'string', 'max:100'],
             'tanggal_pencairan' => ['required', 'date'],

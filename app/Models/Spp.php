@@ -15,6 +15,7 @@ class Spp extends Model
         'alamat_pihak_1',
         'ktp_pihak_1',
         'jaminan',
+        'usaha',
         'no_akad',
         'payment_type',
         'tanggal_pencairan',

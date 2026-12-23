@@ -3,6 +3,7 @@
 use App\Http\Controllers\Settings\CalculationController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
+use App\Http\Controllers\Settings\SppPihakController;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 
@@ -16,6 +17,9 @@ Route::middleware(['auth'])->group(function () {
 Route::middleware(['auth', 'permission:settings.manage'])->group(function () {
     Route::get('settings/calculation', [CalculationController::class, 'edit'])->name('calculation.edit');
     Route::patch('settings/calculation', [CalculationController::class, 'update'])->name('calculation.update');
+
+    Route::get('settings/pihak', [SppPihakController::class, 'edit'])->name('pihak.edit');
+    Route::patch('settings/pihak', [SppPihakController::class, 'update'])->name('pihak.update');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
