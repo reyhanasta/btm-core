@@ -171,7 +171,7 @@
 <body>
     <h1>AKAD AL MURABAHAH</h1>
 
-    <p class="nomor">Nomer :{{ $d['no_akad'] }}/{{ $d['bulan_romawi'] }}/BTM WM/{{ $d['tahun'] }}</p>
+    <p class="nomor">Nomer :{{ $d['no_akad'] }}/{{ $d['bulan_romawi'] }}/BTMWM/{{ $d['tahun'] }}</p>
 
     <p class="justify"><strong>AKAD PEMBIAYAAN AL-MURABAHAH</strong> ini dibuat dan ditandatangani pada hari
         {{ $d['date_terbilang'] }} oleh dan antara:

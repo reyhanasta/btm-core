@@ -4,6 +4,7 @@ import {
     cloneElement,
     isValidElement,
     useId,
+    type ComponentType,
     type ReactNode,
 } from 'react';
 import { useFlash, type Paginated } from '@/lib/btm';
@@ -74,10 +75,12 @@ export function Field({
     label,
     children,
     error,
+    icon: Icon,
 }: {
-    label: string;
+    label: ReactNode;
     children: ReactNode;
     error?: string;
+    icon?: ComponentType<{ className?: string }>;
 }) {
     const generatedId = useId();
     const child = Children.only(children) as ReactNode;
@@ -97,7 +100,14 @@ export function Field({
     return (
         <div>
             <label htmlFor={childId} className="mb-1 block text-sm font-medium">
-                {label}
+                {Icon ? (
+                    <span className="flex items-center gap-1.5">
+                        <Icon className="h-3.5 w-3.5 text-muted-foreground/70" />
+                        {label}
+                    </span>
+                ) : (
+                    label
+                )}
             </label>
             {wired}
             <FieldError id={errorId} error={error} />
