@@ -1,4 +1,5 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
     PageTitle,
     Pagination,
@@ -27,6 +28,42 @@ export default function TabunganIndex({
     const canTransact =
         user?.permissions?.includes('tabungan.transact') ?? false;
 
+    const [q, setQ] = useState(filters.q);
+    const [status, setStatus] = useState(filters.status ?? '');
+    const lastQuery = useRef(`${filters.q}|${filters.status ?? ''}`);
+    const timer = useRef<number | null>(null);
+
+    const search = useCallback((nextQ: string, nextStatus: string) => {
+        router.get(
+            '/tabungan',
+            {
+                ...(nextQ ? { q: nextQ } : {}),
+                ...(nextStatus ? { status: nextStatus } : {}),
+            },
+            { preserveState: true, preserveScroll: true },
+        );
+    }, []);
+
+    useEffect(() => {
+        const key = `${q}|${status}`;
+        if (key === lastQuery.current) {
+            return;
+        }
+        timer.current = window.setTimeout(() => {
+            lastQuery.current = key;
+            search(q, status);
+        }, 300);
+        return () => {
+            window.clearTimeout(timer.current ?? undefined);
+        };
+    }, [q, status, search]);
+
+    const flushSearch = () => {
+        window.clearTimeout(timer.current ?? undefined);
+        lastQuery.current = `${q}|${status}`;
+        search(q, status);
+    };
+
     return (
         <>
             <Head title="Tabungan" />
@@ -45,41 +82,44 @@ export default function TabunganIndex({
                     }
                 />
 
-                <form
-                    method="get"
-                    action="/tabungan"
-                    className="mb-4 flex flex-wrap gap-2"
-                >
+                <div className="mb-4 flex flex-wrap gap-2">
                     <input
-                        name="q"
                         aria-label="Cari tabungan"
-                        defaultValue={filters.q}
+                        value={q}
+                        onChange={(e) => setQ(e.target.value)}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                                e.preventDefault();
+                                flushSearch();
+                            }
+                        }}
                         placeholder="Cari no. rekening / nama nasabah…"
                         className={inputClass + ' max-w-sm'}
                     />
                     <select
-                        name="status"
                         aria-label="Status"
-                        defaultValue={filters.status ?? ''}
+                        value={status}
+                        onChange={(e) => setStatus(e.target.value)}
                         className={inputClass + ' max-w-[160px]'}
                     >
                         <option value="">Semua status</option>
                         <option value="1">Aktif</option>
                         <option value="2">Tutup</option>
                     </select>
-                    <button type="submit" className={btnPrimary}>
-                        Cari
-                    </button>
-                    {filters.q && (
+                    {(q !== '' || status !== '') && (
                         <Link
                             href="/tabungan"
                             preserveScroll
+                            onClick={() => {
+                                setQ('');
+                                setStatus('');
+                            }}
                             className="self-center text-sm text-muted-foreground underline"
                         >
                             Reset
                         </Link>
                     )}
-                </form>
+                </div>
 
                 <div className="overflow-x-auto rounded-xl border">
                     <table className="w-full text-sm">

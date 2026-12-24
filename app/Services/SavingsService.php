@@ -33,16 +33,18 @@ class SavingsService
     public function paginate(string $search = '', mixed $status = null): LengthAwarePaginator
     {
         return Tabung::query()
+            ->select(['tabung.no_rekening', 'tabung.nasabah_id', 'tabung.kode_produk', 'tabung.saldo_akhir', 'tabung.status', 'tabung.tgl_register'])
+            ->leftJoin('nasabah', 'nasabah.nasabah_id', '=', 'tabung.nasabah_id')
             ->with('nasabah:nasabah_id,nama_nasabah')
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($where) use ($search) {
-                    $where->where('no_rekening', 'like', "%{$search}%")
-                        ->orWhereHas('nasabah', fn ($customer) => $customer->where('nama_nasabah', 'like', "%{$search}%"));
+                    $where->where('tabung.no_rekening', 'like', "%{$search}%")
+                        ->orWhere('nasabah.nama_nasabah', 'like', "%{$search}%");
                 });
             })
-            ->when(in_array($status, ['1', '2'], true), fn ($query) => $query->where('status', (int) $status))
-            ->orderByDesc('tgl_register')
-            ->orderByDesc('no_rekening')
+            ->when(in_array($status, ['1', '2'], true), fn ($query) => $query->where('tabung.status', (int) $status))
+            ->orderByDesc('tabung.tgl_register')
+            ->orderByDesc('tabung.no_rekening')
             ->paginate(25)
             ->withQueryString();
     }
