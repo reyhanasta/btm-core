@@ -34,8 +34,8 @@ class SppPihakController extends Controller
 
         $this->service->update($data);
 
-        return redirect()
-            ->route('pihak.edit')
-            ->with('success', 'Pengaturan pihak SPP tersimpan.');
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Pengaturan pihak SPP tersimpan.']);
+
+        return redirect()->route('pihak.edit');
     }
 }

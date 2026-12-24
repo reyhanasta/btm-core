@@ -39,8 +39,9 @@ class UserController extends Controller
     {
         $user = $this->service->create($request->validated());
 
-        return redirect()->route('users.edit', $user)
-            ->with('success', "Pengguna {$user->name} berhasil dibuat.");
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Pengguna {$user->name} berhasil dibuat."]);
+
+        return redirect()->route('users.edit', $user);
     }
 
     public function edit(User $user): Response
@@ -59,7 +60,9 @@ class UserController extends Controller
             return back()->withErrors(['btm' => $e->getMessage()])->withInput();
         }
 
-        return redirect()->route('users.edit', $user)->with('success', 'Data pengguna diperbarui.');
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Data pengguna diperbarui.']);
+
+        return redirect()->route('users.edit', $user);
     }
 
     public function toggleActive(Request $request, User $user): RedirectResponse
@@ -67,12 +70,19 @@ class UserController extends Controller
         try {
             $updated = $this->service->toggleActive($user, $this->actor($request));
         } catch (BtmException $e) {
-            return back()->with('error', $e->getMessage());
+            Inertia::flash('toast', ['type' => 'error', 'message' => $e->getMessage()]);
+
+            return back();
         }
 
-        return back()->with('success', $updated->is_active
-            ? "Pengguna {$updated->name} diaktifkan."
-            : "Pengguna {$updated->name} dinonaktifkan.");
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => $updated->is_active
+                ? "Pengguna {$updated->name} diaktifkan."
+                : "Pengguna {$updated->name} dinonaktifkan.",
+        ]);
+
+        return back();
     }
 
     public function destroy(Request $request, User $user): RedirectResponse
@@ -80,10 +90,14 @@ class UserController extends Controller
         try {
             $this->service->delete($user, $this->actor($request));
         } catch (BtmException $e) {
-            return back()->with('error', $e->getMessage());
+            Inertia::flash('toast', ['type' => 'error', 'message' => $e->getMessage()]);
+
+            return back();
         }
 
-        return redirect()->route('users.index')->with('success', "Pengguna {$user->name} dihapus.");
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Pengguna {$user->name} dihapus."]);
+
+        return redirect()->route('users.index');
     }
 
     private function actor(Request $request): User

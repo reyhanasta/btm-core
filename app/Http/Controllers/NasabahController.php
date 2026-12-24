@@ -40,8 +40,9 @@ class NasabahController extends Controller
             return back()->withErrors(['btm' => $e->getMessage()])->withInput();
         }
 
-        return redirect()->route('nasabah.show', $nasabah->nasabah_id)
-            ->with('success', "Nasabah {$nasabah->nasabah_id} — {$nasabah->nama_nasabah} berhasil dibuat.");
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Nasabah {$nasabah->nasabah_id} — {$nasabah->nama_nasabah} berhasil dibuat."]);
+
+        return redirect()->route('nasabah.show', $nasabah->nasabah_id);
     }
 
     public function show(string $nasabah): Response
@@ -69,7 +70,9 @@ class NasabahController extends Controller
             return back()->withErrors(['btm' => $e->getMessage()])->withInput();
         }
 
-        return redirect()->route('nasabah.show', $nasabah)->with('success', 'Data nasabah diperbarui.');
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Data nasabah diperbarui.']);
+
+        return redirect()->route('nasabah.show', $nasabah);
     }
 
     /** @return array<string, mixed> */

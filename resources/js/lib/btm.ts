@@ -35,13 +35,6 @@ export function tanggal(value: string | null | undefined): string {
     });
 }
 
-export function useFlash(): { success?: string | null; error?: string | null } {
-    const props = usePage().props as {
-        flash?: { success?: string | null; error?: string | null };
-    };
-    return props.flash ?? {};
-}
-
 export function useAuthUser(): {
     id: number;
     name: string;

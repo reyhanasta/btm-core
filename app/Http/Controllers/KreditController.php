@@ -58,8 +58,9 @@ class KreditController extends Controller
             return back()->withErrors(['btm' => $e->getMessage()])->withInput();
         }
 
-        return redirect()->route('kredit.show', $kredit->no_rekening)
-            ->with('success', "Pembiayaan {$kredit->no_rekening} berhasil direalisasikan.");
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Pembiayaan {$kredit->no_rekening} berhasil direalisasikan."]);
+
+        return redirect()->route('kredit.show', $kredit->no_rekening);
     }
 
     public function show(string $noRekening): Response
@@ -88,8 +89,9 @@ class KreditController extends Controller
             return back()->withErrors(['btm' => $e->getMessage()])->withInput();
         }
 
-        return redirect()->route('kredit.show', $noRekening)
-            ->with('success', "Angsuran ke-{$trx->angsuran_ke} berhasil. Kuitansi {$trx->kuitansi}.");
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Angsuran ke-{$trx->angsuran_ke} berhasil. Kuitansi {$trx->kuitansi}."]);
+
+        return redirect()->route('kredit.show', $noRekening);
     }
 
     private function legacyUserId(): int

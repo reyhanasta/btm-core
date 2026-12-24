@@ -55,8 +55,9 @@ class TabunganController extends Controller
             return back()->withErrors(['btm' => $e->getMessage()])->withInput();
         }
 
-        return redirect()->route('tabungan.show', $rek->no_rekening)
-            ->with('success', "Rekening tabungan {$rek->no_rekening} berhasil dibuka.");
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Rekening tabungan {$rek->no_rekening} berhasil dibuka."]);
+
+        return redirect()->route('tabungan.show', $rek->no_rekening);
     }
 
     public function show(string $noRekening): Response
@@ -74,8 +75,9 @@ class TabunganController extends Controller
             return back()->withErrors(['btm' => $e->getMessage()])->withInput();
         }
 
-        return redirect()->route('tabungan.show', $noRekening)
-            ->with('success', "Setoran berhasil. Kuitansi {$trx->kuitansi}.");
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Setoran berhasil. Kuitansi {$trx->kuitansi}."]);
+
+        return redirect()->route('tabungan.show', $noRekening);
     }
 
     public function withdrawal(Request $request, string $noRekening): RedirectResponse
@@ -88,8 +90,9 @@ class TabunganController extends Controller
             return back()->withErrors(['btm' => $e->getMessage()])->withInput();
         }
 
-        return redirect()->route('tabungan.show', $noRekening)
-            ->with('success', "Penarikan berhasil. Kuitansi {$trx->kuitansi}.");
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Penarikan berhasil. Kuitansi {$trx->kuitansi}."]);
+
+        return redirect()->route('tabungan.show', $noRekening);
     }
 
     public function transfer(Request $request): RedirectResponse
@@ -112,8 +115,9 @@ class TabunganController extends Controller
             return back()->withErrors(['btm' => $e->getMessage()])->withInput();
         }
 
-        return redirect()->route('tabungan.show', $data['dari_rekening'])
-            ->with('success', "Transfer berhasil. Kuitansi keluar {$hasil['keluar']->kuitansi}, masuk {$hasil['masuk']->kuitansi}.");
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Transfer berhasil. Kuitansi keluar {$hasil['keluar']->kuitansi}, masuk {$hasil['masuk']->kuitansi}."]);
+
+        return redirect()->route('tabungan.show', $data['dari_rekening']);
     }
 
     private function legacyUserId(): int

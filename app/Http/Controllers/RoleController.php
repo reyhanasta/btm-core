@@ -34,7 +34,9 @@ class RoleController extends Controller
     {
         $role = $this->service->create($request->validated());
 
-        return redirect()->route('roles.index')->with('success', "Role {$role->name} berhasil dibuat.");
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Role {$role->name} berhasil dibuat."]);
+
+        return redirect()->route('roles.index');
     }
 
     public function edit(Role $role): Response
@@ -53,7 +55,9 @@ class RoleController extends Controller
             return back()->withErrors(['btm' => $e->getMessage()])->withInput();
         }
 
-        return redirect()->route('roles.index')->with('success', "Role {$role->name} diperbarui.");
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Role {$role->name} diperbarui."]);
+
+        return redirect()->route('roles.index');
     }
 
     public function destroy(Role $role): RedirectResponse
@@ -61,9 +65,13 @@ class RoleController extends Controller
         try {
             $this->service->delete($role);
         } catch (BtmException $e) {
-            return back()->with('error', $e->getMessage());
+            Inertia::flash('toast', ['type' => 'error', 'message' => $e->getMessage()]);
+
+            return back();
         }
 
-        return redirect()->route('roles.index')->with('success', "Role {$role->name} dihapus.");
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Role {$role->name} dihapus."]);
+
+        return redirect()->route('roles.index');
     }
 }

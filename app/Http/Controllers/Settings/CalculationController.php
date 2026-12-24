@@ -35,8 +35,8 @@ class CalculationController extends Controller
 
         $this->service->update($data);
 
-        return redirect()
-            ->route('calculation.edit')
-            ->with('success', 'Pengaturan perhitungan tersimpan.');
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Pengaturan perhitungan tersimpan.']);
+
+        return redirect()->route('calculation.edit');
     }
 }

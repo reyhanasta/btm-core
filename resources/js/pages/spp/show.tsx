@@ -25,9 +25,10 @@ import {
     Users,
     Wallet,
 } from "lucide-react";
-import { Flash, FormError, btnPrimary, btnSecondary } from "@/components/btm";
+import { FormError, btnPrimary, btnSecondary } from "@/components/btm";
 import { rupiah, tanggal } from "@/lib/btm";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 type Spp = {
     id: number;
@@ -219,29 +220,22 @@ export default function SppShow({ spp }: { spp: Spp }) {
     const tanggalPencairan = tanggal(spp.tanggal_pencairan?.slice(0, 10));
 
     const [copiedKtp, setCopiedKtp] = useState(false);
-    const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-    const triggerToast = (message: string) => {
-        setToastMessage(message);
-        window.setTimeout(() => setToastMessage(null), 3000);
-    };
 
     const handleCopyKtp = () => {
         navigator.clipboard
             .writeText(String(spp.ktp_pihak_1))
             .then(() => {
                 setCopiedKtp(true);
-                triggerToast("No KTP berhasil disalin ke clipboard.");
+                toast.success("No KTP berhasil disalin ke clipboard.");
                 window.setTimeout(() => setCopiedKtp(false), 2000);
             })
-            .catch(() => triggerToast("Gagal menyalin No KTP."));
+            .catch(() => toast.error("Gagal menyalin No KTP."));
     };
 
     return (
         <>
             <Head title={`SPP ${spp.no_akad}`} />
             <div className="p-4">
-                <Flash />
                 <FormError error={errors.btm} />
 
                 {/* 1. Header: judul + badge + aksi */}
@@ -542,13 +536,6 @@ export default function SppShow({ spp }: { spp: Spp }) {
                     </div>
                 </div>
             </div>
-
-            {toastMessage && (
-                <div className="animate-in fade-in fixed right-5 bottom-5 z-50 flex items-center gap-2.5 rounded-xl border border-primary/40 bg-card px-4 py-3 text-sm shadow-lg">
-                    <Check className="h-4 w-4 shrink-0 text-primary" />
-                    <span>{toastMessage}</span>
-                </div>
-            )}
         </>
     );
 }

@@ -69,7 +69,9 @@ class SppController extends Controller
 
         $spp = $this->service->create($data, (int) auth()->id());
 
-        return redirect()->route('spp.show', $spp)->with('success', 'SPP tersimpan.');
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'SPP tersimpan.']);
+
+        return redirect()->route('spp.show', $spp);
     }
 
     public function show(Spp $spp): Response
