@@ -1,5 +1,4 @@
 import { Head, Link } from '@inertiajs/react';
-import { Flash } from '@/components/btm';
 import { rupiah, tanggal } from '@/lib/btm';
 
 type Stats = {
@@ -47,7 +46,6 @@ export default function Dashboard({
         <>
             <Head title="Dashboard" />
             <div className="p-4">
-                <Flash />
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                     <h1 className="text-xl font-semibold">Dashboard</h1>
                     <span className="text-sm text-muted-foreground">

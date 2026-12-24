@@ -1,7 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { Badge } from '@/components/ui/badge';
 import {
-    Flash,
     PageTitle,
     Pagination,
     btnPrimary,
@@ -49,7 +48,6 @@ export default function UsersIndex({
         <>
             <Head title="Pengguna" />
             <div className="p-4">
-                <Flash />
                 <PageTitle
                     title="Pengguna"
                     action={

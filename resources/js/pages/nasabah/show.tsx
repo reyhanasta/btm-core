@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { Flash, PageTitle, btnPrimary, btnSecondary } from '@/components/btm';
+import { PageTitle, btnPrimary, btnSecondary } from '@/components/btm';
 import { rupiah, tanggal, useAuthUser } from '@/lib/btm';
 
 type TabungRow = {
@@ -32,7 +32,6 @@ export default function NasabahShow({ nasabah }: { nasabah: Nasabah }) {
         <>
             <Head title={`Nasabah ${nasabah.nama_nasabah}`} />
             <div className="p-4">
-                <Flash />
                 <PageTitle
                     title={`${nasabah.nasabah_id} — ${nasabah.nama_nasabah}`}
                     action={

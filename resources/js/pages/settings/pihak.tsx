@@ -2,7 +2,6 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { dashboard } from '@/routes';
 import pihak from '@/routes/pihak';
 import {
-    Flash,
     FormError,
     Field,
     PageTitle,
@@ -49,7 +48,6 @@ export default function PihakSettings({ values }: { values: Values }) {
         <>
             <Head title="Pengaturan Pihak SPP" />
             <div>
-                <Flash />
                 <PageTitle
                     title="Pengaturan Pihak SPP"
                     action={

@@ -11,7 +11,7 @@ import {
     Users,
     Wallet,
 } from 'lucide-react';
-import { FieldError, Flash, FormError } from '@/components/btm';
+import { FieldError, FormError } from '@/components/btm';
 import { rupiah } from '@/lib/btm';
 import { cn } from '@/lib/utils';
 
@@ -341,7 +341,6 @@ export default function SppCreate({
         <>
             <Head title="Buat SPP" />
             <div className="mx-auto max-w-7xl p-4">
-                <Flash />
                 <FormError error={(errors as Record<string, string>).btm} />
 
                 {/* 1. Header: tautan kembali + judul + badge + deskripsi */}

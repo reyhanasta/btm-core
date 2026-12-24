@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { Flash, PageTitle } from '@/components/btm';
+import { PageTitle } from '@/components/btm';
 import RoleForm, { type PermissionItem } from '@/components/role-form';
 
 export default function RoleCreate({
@@ -11,7 +11,6 @@ export default function RoleCreate({
         <>
             <Head title="Tambah Role" />
             <div className="p-4">
-                <Flash />
                 <PageTitle
                     title="Tambah Role"
                     action={

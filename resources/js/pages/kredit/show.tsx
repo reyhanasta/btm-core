@@ -1,6 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import {
-    Flash,
     Field,
     FormError,
     PageTitle,
@@ -79,7 +78,6 @@ export default function KreditShow({
         <>
             <Head title={`Kredit ${kredit.no_rekening}`} />
             <div className="p-4">
-                <Flash />
                 <PageTitle
                     title={`Pembiayaan ${kredit.no_rekening}`}
                     action={

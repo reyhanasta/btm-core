@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { Flash, PageTitle } from '@/components/btm';
+import { PageTitle } from '@/components/btm';
 import NasabahForm, { type NasabahRefs } from '@/components/nasabah-form';
 
 export default function NasabahCreate({ refs }: { refs: NasabahRefs }) {
@@ -7,7 +7,6 @@ export default function NasabahCreate({ refs }: { refs: NasabahRefs }) {
         <>
             <Head title="Tambah Nasabah" />
             <div className="p-4">
-                <Flash />
                 <PageTitle
                     title="Tambah Nasabah"
                     action={

@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { Flash, PageTitle } from '@/components/btm';
+import { PageTitle } from '@/components/btm';
 import UserForm from '@/components/user-form';
 
 export default function UserCreate({ roles }: { roles: string[] }) {
@@ -7,7 +7,6 @@ export default function UserCreate({ roles }: { roles: string[] }) {
         <>
             <Head title="Tambah Pengguna" />
             <div className="p-4">
-                <Flash />
                 <PageTitle
                     title="Tambah Pengguna"
                     action={

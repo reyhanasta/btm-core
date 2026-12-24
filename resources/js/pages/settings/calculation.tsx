@@ -2,7 +2,6 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { dashboard } from '@/routes';
 import calculation from '@/routes/calculation';
 import {
-    Flash,
     FormError,
     Field,
     PageTitle,
@@ -58,7 +57,6 @@ export default function CalculationSettings({ values }: { values: Values }) {
         <>
             <Head title="Pengaturan Perhitungan" />
             <div>
-                <Flash />
                 <PageTitle
                     title="Pengaturan Perhitungan"
                     action={

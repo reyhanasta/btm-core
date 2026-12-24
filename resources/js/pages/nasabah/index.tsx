@@ -1,6 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
 import {
-    Flash,
     PageTitle,
     Pagination,
     btnPrimary,
@@ -36,7 +35,6 @@ export default function NasabahIndex({
         <>
             <Head title="Nasabah" />
             <div className="p-4">
-                <Flash />
                 <PageTitle
                     title="Nasabah"
                     action={

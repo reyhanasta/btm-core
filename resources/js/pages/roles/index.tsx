@@ -1,6 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { Badge } from '@/components/ui/badge';
-import { Flash, PageTitle, btnPrimary } from '@/components/btm';
+import { PageTitle, btnPrimary } from '@/components/btm';
 import type { PermissionItem, RoleItem } from '@/components/role-form';
 
 export default function RolesIndex({
@@ -24,7 +24,6 @@ export default function RolesIndex({
         <>
             <Head title="Role & Izin" />
             <div className="p-4">
-                <Flash />
                 <PageTitle
                     title="Role & Izin"
                     action={

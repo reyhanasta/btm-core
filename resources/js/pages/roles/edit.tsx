@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { Flash, PageTitle } from '@/components/btm';
+import { PageTitle } from '@/components/btm';
 import RoleForm, {
     type PermissionItem,
     type RoleItem,
@@ -15,7 +15,6 @@ export default function RoleEdit({ role, permissions }: Props) {
         <>
             <Head title={`Edit Role ${role.name}`} />
             <div className="p-4">
-                <Flash />
                 <PageTitle
                     title={
                         role.is_protected

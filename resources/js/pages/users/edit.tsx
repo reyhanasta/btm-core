@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { Flash, PageTitle } from '@/components/btm';
+import { PageTitle } from '@/components/btm';
 import UserForm, { type ManagedUser } from '@/components/user-form';
 import { useAuthUser } from '@/lib/btm';
 
@@ -16,7 +16,6 @@ export default function UserEdit({ managedUser, roles }: Props) {
         <>
             <Head title={`Edit Pengguna ${managedUser.name}`} />
             <div className="p-4">
-                <Flash />
                 <PageTitle
                     title={`Edit Pengguna — ${managedUser.name}`}
                     action={

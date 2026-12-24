@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { Flash, PageTitle } from '@/components/btm';
+import { PageTitle } from '@/components/btm';
 import NasabahForm, { type NasabahRefs } from '@/components/nasabah-form';
 
 type Nasabah = Record<string, string | number | null> & {
@@ -18,7 +18,6 @@ export default function NasabahEdit({
         <>
             <Head title={`Edit Nasabah ${nasabah.nasabah_id}`} />
             <div className="p-4">
-                <Flash />
                 <PageTitle
                     title={`Edit Nasabah ${nasabah.nasabah_id}`}
                     action={

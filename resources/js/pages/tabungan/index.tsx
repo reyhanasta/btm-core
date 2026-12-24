@@ -1,6 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
 import {
-    Flash,
     PageTitle,
     Pagination,
     btnPrimary,
@@ -32,7 +31,6 @@ export default function TabunganIndex({
         <>
             <Head title="Tabungan" />
             <div className="p-4">
-                <Flash />
                 <PageTitle
                     title="Rekening Tabungan"
                     action={

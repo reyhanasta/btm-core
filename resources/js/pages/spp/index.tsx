@@ -1,6 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
 import {
-    Flash,
     PageTitle,
     Pagination,
     btnPrimary,
@@ -31,7 +30,6 @@ export default function SppIndex({
         <>
             <Head title="Surat Perintah Pembayaran" />
             <div className="p-4">
-                <Flash />
                 <PageTitle
                     title="Surat Perintah Pembayaran"
                     action={

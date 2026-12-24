@@ -1,6 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import {
-    Flash,
     FormError,
     Field,
     PageTitle,
@@ -50,7 +49,6 @@ export default function TabunganCreate({
         <>
             <Head title="Buka Rekening Tabungan" />
             <div className="p-4">
-                <Flash />
                 <PageTitle
                     title="Buka Rekening Tabungan"
                     action={
