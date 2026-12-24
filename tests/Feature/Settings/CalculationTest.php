@@ -50,7 +50,7 @@ class CalculationTest extends LegacyTestCase
             ]);
 
         $response->assertRedirect(route('calculation.edit'))
-            ->assertSessionHas('success');
+            ->assertToast('success', 'Pengaturan perhitungan tersimpan.');
 
         $this->assertSame('500000', BtmSetting::get('spp_biaya_adm'));
         $this->assertSame('1.5', BtmSetting::get('spp_biaya_provisi_percent'));

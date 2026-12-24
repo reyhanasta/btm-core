@@ -47,7 +47,7 @@ class PihakTest extends LegacyTestCase
                 'dibuat_oleh' => 'RUDI HARTONO',
             ])
             ->assertRedirect(route('pihak.edit'))
-            ->assertSessionHas('success');
+            ->assertToast('success', 'Pengaturan pihak SPP tersimpan.');
 
         $this->assertSame('BTM WM RENGAT', BtmSetting::get('spp_pihak_pemberi_biaya'));
         $this->assertSame('SITI AMINAH', BtmSetting::get('spp_pihak_dibayarkan_oleh'));

@@ -3,10 +3,24 @@
 namespace Tests;
 
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Testing\TestResponse;
+use Inertia\Support\SessionKey;
 use Laravel\Fortify\Features;
 
 abstract class TestCase extends BaseTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        TestResponse::macro('assertToast', function (string $type, string $message) {
+            return $this->assertSessionHas(
+                SessionKey::FLASH_DATA,
+                ['toast' => ['type' => $type, 'message' => $message]],
+            );
+        });
+    }
+
     protected function skipUnlessFortifyHas(string $feature, ?string $message = null): void
     {
         if (! Features::enabled($feature)) {

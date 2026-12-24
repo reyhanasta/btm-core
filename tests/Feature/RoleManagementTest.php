@@ -80,7 +80,7 @@ class RoleManagementTest extends LegacyTestCase
         $role = Role::findByName('pengurus', 'web');
 
         $response->assertRedirect(route('roles.index'))
-            ->assertSessionHas('success');
+            ->assertToast('success', "Role {$role->name} berhasil dibuat.");
 
         $this->assertSame('web', $role->guard_name);
         $this->assertTrue($role->hasPermissionTo('nasabah.manage'));
@@ -114,7 +114,7 @@ class RoleManagementTest extends LegacyTestCase
             'name' => 'supervisor',
             'permissions' => ['tabungan.transact', 'kredit.transact'],
         ])->assertRedirect(route('roles.index'))
-            ->assertSessionHas('success');
+            ->assertToast('success', 'Role supervisor diperbarui.');
 
         $role->refresh();
 
@@ -131,7 +131,7 @@ class RoleManagementTest extends LegacyTestCase
 
         $this->actingAs($admin)->delete("/roles/{$unused->id}")
             ->assertRedirect(route('roles.index'))
-            ->assertSessionHas('success');
+            ->assertToast('success', "Role {$unused->name} dihapus.");
         $this->assertDatabaseMissing('roles', ['id' => $unused->id]);
 
         $this->user('teller');
@@ -139,7 +139,7 @@ class RoleManagementTest extends LegacyTestCase
 
         $this->actingAs($admin)->from('/roles')
             ->delete("/roles/{$inUse->id}")
-            ->assertSessionHas('error');
+            ->assertToast('error', 'Role masih dipakai oleh pengguna. Lepaskan role dari pengguna terlebih dahulu.');
         $this->assertDatabaseHas('roles', ['id' => $inUse->id]);
     }
 
@@ -164,7 +164,7 @@ class RoleManagementTest extends LegacyTestCase
 
         $this->actingAs($admin)->from('/roles')
             ->delete("/roles/{$adminRole->id}")
-            ->assertSessionHas('error');
+            ->assertToast('error', 'Peran admin dilindungi dan tidak dapat dihapus.');
         $this->assertDatabaseHas('roles', ['id' => $adminRole->id]);
     }
 

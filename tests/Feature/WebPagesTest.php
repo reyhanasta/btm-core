@@ -171,9 +171,12 @@ class WebPagesTest extends LegacyTestCase
         $this->assertEquals(20000, (float) $rek->saldo_akhir);
 
         // setoran 50.000 pada rekening fixture
-        $this->actingAs($teller)->post('/tabungan/06-100-000001/setoran', ['nominal' => 50000])
-            ->assertRedirect(route('tabungan.show', '06-100-000001'))
-            ->assertSessionHas('success');
+        $setoran = $this->actingAs($teller)->post('/tabungan/06-100-000001/setoran', ['nominal' => 50000]);
+        $setoran->assertRedirect(route('tabungan.show', '06-100-000001'));
+
+        $kuitansi = DB::connection('legacy')->table('tabtrans')->where('no_rekening', '06-100-000001')->value('kuitansi');
+        $this->assertNotNull($kuitansi);
+        $setoran->assertToast('success', "Setoran berhasil. Kuitansi {$kuitansi}.");
         $this->assertEquals(150000, (float) DB::connection('legacy')->table('tabung')->where('no_rekening', '06-100-000001')->value('saldo_akhir'));
 
         // penarikan 90.000 (sisa 60.000) OK
@@ -221,15 +224,16 @@ class WebPagesTest extends LegacyTestCase
         $this->assertNotNull($kredit);
 
         // angsuran ke-1 pada rekening fixture
-        $this->actingAs($teller)->post('/kredit/06-001-000001/angsuran', [
+        $angsuran = $this->actingAs($teller)->post('/kredit/06-001-000001/angsuran', [
             'pokok' => 50000,
             'bunga' => 5000,
             'denda' => 0,
-        ])->assertRedirect(route('kredit.show', '06-001-000001'))->assertSessionHas('success');
+        ])->assertRedirect(route('kredit.show', '06-001-000001'));
 
         $trx = DB::connection('legacy')->table('kretrans')->where('no_rekening', '06-001-000001')->first();
         $this->assertNotNull($trx);
         $this->assertSame(1, (int) $trx->angsuran_ke);
+        $angsuran->assertToast('success', "Angsuran ke-{$trx->angsuran_ke} berhasil. Kuitansi {$trx->kuitansi}.");
 
         $this->actingAs($teller)->get("/kuitansi/kre/{$trx->kretrans_id}")
             ->assertOk()

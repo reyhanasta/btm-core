@@ -75,7 +75,7 @@ class SppTest extends LegacyTestCase
 
         $spp = Spp::query()->firstOrFail();
         $response->assertRedirect(route('spp.show', $spp))
-            ->assertSessionHas('success', 'SPP tersimpan.');
+            ->assertToast('success', 'SPP tersimpan.');
 
         $row = DB::table('spps')->where('id', $spp->id)->first();
         $this->assertNotNull($row);

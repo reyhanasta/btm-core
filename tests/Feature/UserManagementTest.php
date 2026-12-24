@@ -105,7 +105,7 @@ class UserManagementTest extends LegacyTestCase
         $created = User::query()->where('email', 'operator.baru@btm.test')->firstOrFail();
 
         $response->assertRedirect(route('users.edit', $created))
-            ->assertSessionHas('success');
+            ->assertToast('success', "Pengguna {$created->name} berhasil dibuat.");
 
         $this->assertSame('Operator Baru', $created->name);
         $this->assertSame(20025, $created->legacy_user_id);
@@ -157,7 +157,7 @@ class UserManagementTest extends LegacyTestCase
             'roles' => ['akuntansi'],
             'is_active' => true,
         ])->assertRedirect(route('users.edit', $target))
-            ->assertSessionHas('success');
+            ->assertToast('success', 'Data pengguna diperbarui.');
 
         $target->refresh();
 
@@ -204,12 +204,12 @@ class UserManagementTest extends LegacyTestCase
 
         $this->actingAs($admin)->from('/users')
             ->patch("/users/{$admin->id}/status")
-            ->assertSessionHas('error');
+            ->assertToast('error', 'Anda tidak dapat menonaktifkan akun sendiri.');
         $this->assertTrue($admin->fresh()->is_active);
 
         $this->actingAs($admin)->from('/users')
             ->delete("/users/{$admin->id}")
-            ->assertSessionHas('error');
+            ->assertToast('error', 'Anda tidak dapat menghapus akun sendiri.');
         $this->assertModelExists($admin);
     }
 
@@ -223,12 +223,12 @@ class UserManagementTest extends LegacyTestCase
 
         $this->actingAs($manager)->from('/users')
             ->patch("/users/{$admin->id}/status")
-            ->assertSessionHas('error');
+            ->assertToast('error', 'Minimal harus ada satu admin aktif.');
         $this->assertTrue($admin->fresh()->is_active);
 
         $this->actingAs($manager)->from('/users')
             ->delete("/users/{$admin->id}")
-            ->assertSessionHas('error');
+            ->assertToast('error', 'Minimal harus ada satu admin aktif.');
         $this->assertModelExists($admin);
 
         $this->actingAs($manager)->from("/users/{$admin->id}/edit")->put("/users/{$admin->id}", [
@@ -246,16 +246,16 @@ class UserManagementTest extends LegacyTestCase
         $target = $this->user('teller');
 
         $this->actingAs($admin)->patch("/users/{$target->id}/status")
-            ->assertSessionHas('success');
+            ->assertToast('success', "Pengguna {$target->name} dinonaktifkan.");
         $this->assertFalse($target->fresh()->is_active);
 
         $this->actingAs($admin)->patch("/users/{$target->id}/status")
-            ->assertSessionHas('success');
+            ->assertToast('success', "Pengguna {$target->name} diaktifkan.");
         $this->assertTrue($target->fresh()->is_active);
 
         $this->actingAs($admin)->delete("/users/{$target->id}")
             ->assertRedirect(route('users.index'))
-            ->assertSessionHas('success');
+            ->assertToast('success', "Pengguna {$target->name} dihapus.");
 
         $this->assertModelMissing($target);
         $this->assertSame(0, DB::table('model_has_roles')->where('model_id', $target->id)->count());
