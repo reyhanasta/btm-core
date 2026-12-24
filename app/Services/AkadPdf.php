@@ -43,8 +43,8 @@ class AkadPdf
         $tanggal = $spp->tanggal_pencairan;
         $jatuhTempo = $tanggal->copy()->addDays(100);
 
-        $pihakPertama = $this->titleCase((string) $spp->nama_pihak_2);
-        $pihakKedua = $this->titleCase((string) $spp->nama_pihak_1);
+        $pihakPertama = (string) $spp->nama_pihak_2;
+        $pihakKedua = (string) $spp->nama_pihak_1;
 
         return [
             'no_akad' => (string) $spp->no_akad,
@@ -61,6 +61,7 @@ class AkadPdf
             'no_ktp' => (string) $spp->ktp_pihak_1,
             'jaminan' => (string) $spp->jaminan,
             'usaha' => (string) ($spp->usaha ?: 'jualan RUJAK BUAH'),
+            'product' => mb_strtoupper(trim((string) $spp->product) !== '' ? (string) $spp->product : 'BUAH DLL'),
             'jml_pembiayaan' => $this->rupiah((float) $spp->plafon),
             'nisbah' => $this->rupiah((float) $spp->pendapatan_murabaah),
             'jml_utang' => $this->rupiah((float) $spp->pembiayaan_murabaah),
@@ -71,11 +72,6 @@ class AkadPdf
     private function rupiah(float $value): string
     {
         return 'Rp '.number_format($value, 0, ',', '.');
-    }
-
-    private function titleCase(string $value): string
-    {
-        return ucwords(mb_strtolower($value));
     }
 
     private function tanggal(?DateTimeInterface $date): string

@@ -23,22 +23,22 @@
         }
 
         h1 {
-            margin: 0 0 12pt;
-            font-size: 16pt;
+            margin: 0 0 8pt;
+            font-size: 14pt;
             font-weight: bold;
             line-height: 1.1;
             text-align: center;
         }
 
         h2 {
-            margin: 14pt 0 6pt;
+            margin: 10pt 0 6pt;
             font-size: 14pt;
             font-weight: bold;
             text-align: center;
         }
 
         p {
-            margin: 0 0 6pt;
+            margin: 0 0 4pt;
             font-weight: bold;
         }
 
@@ -71,33 +71,38 @@
         }
 
         .signature {
-            width: 100%;
-            margin: 24pt 0 24pt;
-            padding-top: 24pt;
-            padding-bottom: 24pt;
+            width: 120%;
+            margin: 24pt -10% 24pt;
+            padding-top: 8pt;
+            padding-bottom: 18pt;
             table-layout: fixed;
             text-align: center;
+            page-break-inside: avoid;
         }
 
         .signature th,
         .signature td {
             width: 25%;
-            padding-left: 10pt;
-            padding-right: 10pt;
+            padding-left: 6pt;
+            padding-right: 6pt;
             text-align: center;
             vertical-align: top;
         }
 
         .signature th {
             padding-top: 0;
+            font-size: 10pt;
             padding-bottom: 80pt;
             font-weight: normal;
         }
 
         .signature td {
-            font-size: 12pt;
+            font-size: 8pt;
             font-weight: bold;
-            white-space: nowrap;
+            letter-spacing: -0.3pt;
+            line-height: 1.1;
+            padding-top: 2pt;
+            padding-bottom: 2pt;
         }
 
         .ndk-intro {

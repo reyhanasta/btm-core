@@ -10,10 +10,12 @@ import {
     Copy,
     CreditCard,
     FileDown,
+    Files,
     FileText,
     Hash,
     Landmark,
     MapPin,
+    Package,
     Printer,
     Receipt,
     Scissors,
@@ -37,6 +39,7 @@ type Spp = {
     ktp_pihak_1: string;
     jaminan: string | null;
     usaha: string;
+    product: string | null;
     no_akad: string;
     payment_type: string;
     tanggal_pencairan: string | null;
@@ -96,7 +99,7 @@ function CurrencyRow({
             className={cn(
                 "flex items-center justify-between py-2.5",
                 isHighlight &&
-                    "mt-2 rounded-lg border border-primary/30 bg-primary/10 px-3.5",
+                "mt-2 rounded-lg border border-primary/30 bg-primary/10 px-3.5",
             )}
         >
             <span
@@ -105,8 +108,8 @@ function CurrencyRow({
                     isHighlight
                         ? "font-semibold text-primary"
                         : isBold
-                          ? "font-semibold"
-                          : "text-muted-foreground",
+                            ? "font-semibold"
+                            : "text-muted-foreground",
                 )}
             >
                 {label}
@@ -117,8 +120,8 @@ function CurrencyRow({
                     isHighlight
                         ? "text-base font-bold text-primary"
                         : isBold
-                          ? "font-bold"
-                          : "font-medium",
+                            ? "font-bold"
+                            : "font-medium",
                 )}
             >
                 {value}
@@ -286,10 +289,19 @@ export default function SppShow({ spp }: { spp: Spp }) {
                             href={`/spp/${spp.id}/pdf`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className={cn(btnPrimary, "gap-2")}
+                            className={cn(btnSecondary, "gap-2")}
                         >
                             <FileDown className="h-4 w-4" />
-                            <span>Cetak PDF</span>
+                            <span>Cetak SPP</span>
+                        </Link>
+                        <Link
+                            href={`/spp/${spp.id}/berkas/pdf`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={cn(btnPrimary, "gap-2")}
+                        >
+                            <Files className="h-4 w-4" />
+                            <span>Cetak Akad & SPP</span>
                         </Link>
                     </div>
                 </header>
@@ -393,6 +405,11 @@ export default function SppShow({ spp }: { spp: Spp }) {
                                     label="Jenis Usaha"
                                     value={spp.usaha || "—"}
                                     icon={Briefcase}
+                                />
+                                <InfoRow
+                                    label="Produk (Barang Dagangan)"
+                                    value={spp.product || "—"}
+                                    icon={Package}
                                 />
                             </div>
                         </SectionCard>

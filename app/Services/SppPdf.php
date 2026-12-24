@@ -47,10 +47,10 @@ class SppPdf
         $totalKredit = $biayaAdm + $biayaProfisi + $biayaMaterai + $feeMaterai + $pendapatanMurabaah + $biayaTotal;
 
         return [
-            'nama_pihak_1' => $this->titleCase((string) $spp->nama_pihak_1),
-            'nama_pihak_2' => $this->titleCase((string) $spp->nama_pihak_2),
-            'nama_pihak_3' => $this->titleCase((string) $spp->nama_pihak_3),
-            'nama_pihak_4' => $this->titleCase((string) $spp->nama_pihak_4),
+            'nama_pihak_1' => (string) $spp->nama_pihak_1,
+            'nama_pihak_2' => (string) $spp->nama_pihak_2,
+            'nama_pihak_3' => (string) $spp->nama_pihak_3,
+            'nama_pihak_4' => (string) $spp->nama_pihak_4,
             'no_akad' => (string) $spp->no_akad,
             'payment_type' => $this->titleCase((string) $spp->payment_type),
             'tanggal_pencairan' => $this->tanggal($spp->tanggal_pencairan),

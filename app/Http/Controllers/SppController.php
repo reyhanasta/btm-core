@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Spp;
 use App\Services\AkadPdf;
+use App\Services\BerkasPdf;
 use App\Services\CalculationService;
 use App\Services\SppPdf;
 use App\Services\SppPihakService;
@@ -53,6 +54,7 @@ class SppController extends Controller
             'ktp_pihak_1' => ['required', 'string', 'max:30'],
             'jaminan' => ['nullable', 'string', 'max:255'],
             'usaha' => ['nullable', 'string', 'max:100'],
+            'product' => ['nullable', 'string', 'max:100'],
             'no_akad' => ['required', 'string', 'max:50', 'regex:/^[0-9]+$/'],
             'payment_type' => ['required', 'string', 'max:100'],
             'tanggal_pencairan' => ['required', 'date'],
@@ -92,6 +94,16 @@ class SppController extends Controller
         $filename = 'AKAD-'.preg_replace('/[^A-Za-z0-9._-]+/', '-', (string) ($spp->no_akad ?: $spp->id)).'.pdf';
 
         return response(app(AkadPdf::class)->generate($spp), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$filename.'"',
+        ]);
+    }
+
+    public function berkas(Spp $spp): HttpResponse
+    {
+        $filename = 'BERKAS-'.preg_replace('/[^A-Za-z0-9._-]+/', '-', (string) ($spp->no_akad ?: $spp->id)).'.pdf';
+
+        return response(app(BerkasPdf::class)->generate($spp), 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="'.$filename.'"',
         ]);

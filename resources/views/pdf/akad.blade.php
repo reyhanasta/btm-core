@@ -90,7 +90,7 @@
 
         .signature td {
             width: 33.33%;
-            padding: 0 10pt;
+            padding: 0 12pt;
             text-align: center;
             vertical-align: top;
         }
@@ -100,7 +100,9 @@
         }
 
         .signature td.name {
+            font-size: 7pt;
             font-weight: bold;
+            letter-spacing: -0.3pt;
             white-space: nowrap;
         }
 
@@ -137,6 +139,11 @@
 
         .kuasa-ttd td {
             vertical-align: top;
+        }
+
+        .kuasa-ttd td.name {
+            font-size: 7.5pt;
+            letter-spacing: -0.2pt;
         }
 
         .right {
@@ -431,7 +438,7 @@
         <table class="rincian">
             <tbody>
                 <tr>
-                    <td class="label">BELI BUAH DLL</td>
+                    <td class="label">BELI {{ $d['product'] }}</td>
                     <td class="value">{{ $d['jml_pembiayaan'] }}</td>
                 </tr>
             </tbody>

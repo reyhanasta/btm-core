@@ -133,12 +133,12 @@ export default function SppIndex({
                                                 Detail
                                             </Link>
                                             <Link
-                                                href={`/spp/${s.id}/pdf`}
+                                                href={`/spp/${s.id}/berkas/pdf`}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
                                                 className="text-primary underline"
                                             >
-                                                Cetak PDF
+                                                Cetak Berkas
                                             </Link>
                                         </div>
                                     </td>

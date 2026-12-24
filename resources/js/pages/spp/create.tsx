@@ -262,6 +262,7 @@ export default function SppCreate({
         ktp_pihak_1: '',
         jaminan: '',
         usaha: '',
+        product: '',
         no_akad: defaultNoAkad,
         payment_type: paymentTypes[0],
         tanggal_pencairan: todayIso(),
@@ -418,15 +419,26 @@ export default function SppCreate({
                                         error={errors.alamat_pihak_1}
                                     />
                                 </div>
-                                <InputField
-                                    label="Jenis Usaha"
-                                    value={data.usaha}
-                                    onChange={(e) =>
-                                        setData('usaha', e.target.value)
-                                    }
-                                    placeholder="cth: jualan RUJAK BUAH"
-                                    error={errors.usaha}
-                                />
+                                <div className="grid grid-cols-1 gap-4 sm:col-span-2 sm:grid-cols-2">
+                                    <InputField
+                                        label="Jenis Usaha"
+                                        value={data.usaha}
+                                        onChange={(e) =>
+                                            setData('usaha', e.target.value)
+                                        }
+                                        placeholder="cth: jualan RUJAK BUAH"
+                                        error={errors.usaha}
+                                    />
+                                    <InputField
+                                        label="Produk (Barang Dagangan)"
+                                        value={data.product}
+                                        onChange={(e) =>
+                                            setData('product', e.target.value)
+                                        }
+                                        placeholder="cth: BUAH DLL — muncul di Rincian Pembelian Barang akad"
+                                        error={errors.product}
+                                    />
+                                </div>
                                 <InputField
                                     label="Jaminan"
                                     value={data.jaminan}

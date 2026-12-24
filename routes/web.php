@@ -84,6 +84,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/spp/{spp}', [SppController::class, 'show'])->name('spp.show');
     Route::get('/spp/{spp}/pdf', [SppController::class, 'pdf'])->name('spp.pdf');
     Route::get('/spp/{spp}/akad/pdf', [SppController::class, 'akad'])->name('spp.akad');
+    Route::get('/spp/{spp}/berkas/pdf', [SppController::class, 'berkas'])->name('spp.berkas');
 
     // --- Kuitansi cetak ---
     Route::get('/kuitansi/{modul}/{id}', [KuitansiController::class, 'show'])->whereIn('modul', ['tab', 'kre'])->name('kuitansi.show');
