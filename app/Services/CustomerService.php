@@ -35,7 +35,7 @@ class CustomerService
                 'nasabah_id', 'nama_nasabah', 'alamat', 'telpon', 'jenis_kelamin',
                 'kota_kab', 'propinsi', 'tgl_register',
             ])
-            ->paginate(25)
+            ->paginate(10)
             ->withQueryString();
     }
 

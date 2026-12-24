@@ -45,7 +45,7 @@ class SavingsService
             ->when(in_array($status, ['1', '2'], true), fn ($query) => $query->where('tabung.status', (int) $status))
             ->orderByDesc('tabung.tgl_register')
             ->orderByDesc('tabung.no_rekening')
-            ->paginate(25)
+            ->paginate(10)
             ->withQueryString();
     }
 

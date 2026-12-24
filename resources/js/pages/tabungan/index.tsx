@@ -110,9 +110,12 @@ export default function TabunganIndex({
                         <Link
                             href="/tabungan"
                             preserveScroll
-                            onClick={() => {
+                            onClick={(e) => {
+                                e.preventDefault();
                                 setQ('');
                                 setStatus('');
+                                lastQuery.current = '|';
+                                search('', '');
                             }}
                             className="self-center text-sm text-muted-foreground underline"
                         >
