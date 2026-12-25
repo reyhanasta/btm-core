@@ -52,6 +52,7 @@ Route::middleware(['auth'])->group(function () {
 
     // --- Tabungan ---
     Route::get('/tabungan', [TabunganController::class, 'index'])->name('tabungan.index');
+    Route::get('/tabungan/transactions', [TabunganController::class, 'transactions'])->name('tabungan.transactions');
     Route::middleware('permission:tabungan.transact')->group(function () {
         Route::get('/tabungan/create', [TabunganController::class, 'create'])->name('tabungan.create');
         Route::post('/tabungan', [TabunganController::class, 'store'])->name('tabungan.store');
@@ -59,6 +60,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/tabungan/{noRekening}/setoran', [TabunganController::class, 'deposit'])->name('tabungan.setoran');
         Route::post('/tabungan/{noRekening}/tarikan', [TabunganController::class, 'withdrawal'])->name('tabungan.tarikan');
     });
+    Route::get('/tabungan/{noRekening}/koran', [TabunganController::class, 'koran'])->name('tabungan.koran');
     Route::get('/tabungan/{noRekening}', [TabunganController::class, 'show'])->name('tabungan.show');
 
     // --- Kredit / pembiayaan ---

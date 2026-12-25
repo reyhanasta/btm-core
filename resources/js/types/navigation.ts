@@ -13,3 +13,8 @@ export type NavItem = {
     isActive?: boolean;
     permission?: string;
 };
+
+export type NavGroup = {
+    title: string;
+    items: NavItem[];
+};

@@ -50,6 +50,86 @@ class SavingsService
     }
 
     /**
+     * Daftar transaksi tabungan lintas rekening, filter pencarian + periode tanggal (inklusif).
+     * Debit = my_kode_trans 200 (penarikan), kredit = sisanya — konsisten dengan detail()/statement().
+     *
+     * @param  string  $tglAwal  Y-m-d (sudah tervalidasi, <= $tglAkhir)
+     * @param  string  $tglAkhir  Y-m-d
+     * @return array{items: LengthAwarePaginator, total_debit: float, total_kredit: float, total_net: float}
+     */
+    public function transactionList(string $search, string $tglAwal, string $tglAkhir): array
+    {
+        if ($tglAwal > $tglAkhir) {
+            throw new BtmException('Tanggal awal periode tidak boleh melebihi tanggal akhir.');
+        }
+
+        $base = Tabtrans::query()
+            ->join('tabung', 'tabung.no_rekening', '=', 'tabtrans.no_rekening')
+            ->join('nasabah', 'nasabah.nasabah_id', '=', 'tabung.nasabah_id')
+            ->whereBetween('tabtrans.tgl_trans', [$tglAwal, $tglAkhir])
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($where) use ($search) {
+                    $where->where('tabtrans.no_rekening', 'like', "%{$search}%")
+                        ->orWhere('nasabah.nama_nasabah', 'like', "%{$search}%")
+                        ->orWhere('tabtrans.kuitansi', 'like', "%{$search}%")
+                        ->orWhere('tabtrans.keterangan', 'like', "%{$search}%");
+                });
+            });
+
+        $totals = (clone $base)
+            ->selectRaw('SUM(CASE WHEN tabtrans.my_kode_trans = 200 THEN tabtrans.pokok ELSE 0 END) AS total_debit')
+            ->selectRaw('SUM(CASE WHEN tabtrans.my_kode_trans <> 200 THEN tabtrans.pokok ELSE 0 END) AS total_kredit')
+            ->first();
+
+        $items = $base
+            ->select(
+                'tabtrans.tabtrans_id',
+                'tabtrans.no_rekening',
+                'tabtrans.tgl_trans',
+                'tabtrans.jam',
+                'tabtrans.kode_trans',
+                'tabtrans.my_kode_trans',
+                'tabtrans.pokok',
+                'tabtrans.kuitansi',
+                'tabtrans.keterangan',
+                'tabtrans.no_rekening_vs',
+                'nasabah.nama_nasabah',
+            )
+            ->orderByDesc('tabtrans.tgl_trans')
+            ->orderByDesc('tabtrans.tabtrans_id')
+            ->paginate(25)
+            ->withQueryString()
+            ->through(function (Tabtrans $row): array {
+                $isDebit = (int) $row->my_kode_trans === 200;
+                $pokok = (float) $row->pokok;
+
+                return [
+                    'tabtrans_id' => (int) $row->tabtrans_id,
+                    'no_rekening' => (string) $row->no_rekening,
+                    'nama_nasabah' => (string) $row->nama_nasabah,
+                    'tgl_trans' => (string) $row->tgl_trans,
+                    'jam' => $row->jam !== null ? substr((string) $row->jam, 0, 8) : null,
+                    'kode_trans' => (string) $row->kode_trans,
+                    'keterangan' => (string) $row->keterangan,
+                    'kuitansi' => $row->kuitansi,
+                    'no_rekening_vs' => $row->no_rekening_vs,
+                    'debit' => $isDebit ? $pokok : 0.0,
+                    'kredit' => $isDebit ? 0.0 : $pokok,
+                ];
+            });
+
+        $totalDebit = round((float) ($totals->total_debit ?? 0), 2);
+        $totalKredit = round((float) ($totals->total_kredit ?? 0), 2);
+
+        return [
+            'items' => $items,
+            'total_debit' => $totalDebit,
+            'total_kredit' => $totalKredit,
+            'total_net' => round($totalKredit - $totalDebit, 2),
+        ];
+    }
+
+    /**
      * @return array{selected: ?Nasabah, results: Collection<int, Nasabah>, produk: Collection<int, TabProduk>}
      */
     public function creationContext(string $search = '', string $customerId = ''): array
@@ -81,7 +161,7 @@ class SavingsService
     }
 
     /**
-     * @return array{tabung: Tabung, mutasi: LengthAwarePaginator, produk: array<string, mixed>|null}
+     * @return array{tabung: Tabung, mutasi: LengthAwarePaginator, produk: array<string, mixed>|null, total_debit: float, total_kredit: float}
      */
     public function detail(string $accountNumber): array
     {
@@ -90,11 +170,54 @@ class SavingsService
             ->where('no_rekening', $accountNumber)
             ->firstOrFail();
 
+        $all = Tabtrans::query()
+            ->where('no_rekening', $accountNumber)
+            ->orderBy('tgl_trans')
+            ->orderBy('tabtrans_id')
+            ->get(['tabtrans_id', 'my_kode_trans', 'pokok']);
+
+        $net = 0.0;
+        foreach ($all as $row) {
+            $net += (int) $row->my_kode_trans === 200 ? -(float) $row->pokok : (float) $row->pokok;
+        }
+
+        $saldo = round((float) $account->saldo_akhir - $net, 2);
+        $calculated = [];
+        $totalDebit = 0.0;
+        $totalKredit = 0.0;
+
+        foreach ($all as $row) {
+            $isDebit = (int) $row->my_kode_trans === 200;
+            $pokok = (float) $row->pokok;
+            $debit = $isDebit ? $pokok : 0.0;
+            $kredit = $isDebit ? 0.0 : $pokok;
+            $totalDebit = round($totalDebit + $debit, 2);
+            $totalKredit = round($totalKredit + $kredit, 2);
+            $saldo = round($saldo + $kredit - $debit, 2);
+
+            $calculated[(int) $row->tabtrans_id] = [
+                'debit' => $debit,
+                'kredit' => $kredit,
+                'saldo' => $saldo,
+            ];
+        }
+
         $transactions = Tabtrans::query()
             ->where('no_rekening', $accountNumber)
+            ->orderByDesc('tgl_trans')
             ->orderByDesc('tabtrans_id')
             ->paginate(25)
-            ->withQueryString();
+            ->withQueryString()
+            ->through(function (Tabtrans $row) use ($calculated): array {
+                $calc = $calculated[(int) $row->tabtrans_id] ?? ['debit' => 0.0, 'kredit' => 0.0, 'saldo' => 0.0];
+
+                return [
+                    ...$row->toArray(),
+                    'debit' => $calc['debit'],
+                    'kredit' => $calc['kredit'],
+                    'saldo' => $calc['saldo'],
+                ];
+            });
 
         $product = TabProduk::query()->where('kode_produk', $account->kode_produk)->first();
 
@@ -102,6 +225,100 @@ class SavingsService
             'tabung' => $account,
             'mutasi' => $transactions,
             'produk' => $product?->only(['kode_produk', 'deskripsi_produk', 'saldo_minimum_default', 'setoran_minimum_default']),
+            'total_debit' => $totalDebit,
+            'total_kredit' => $totalKredit,
+        ];
+    }
+
+    /**
+     * Data rekening koran: mutasi satu rekening pada periode tanggal (inklusif),
+     * urut kronologis, lengkap dengan saldo berjalan.
+     *
+     * Saldo berjalan dihitung mundur dari saldo_akhir tabung sehingga mutasi
+     * di luar periode (sebelum tgl awal / sesudah tgl akhir) tidak menggeser
+     * saldo di dalam periode.
+     *
+     * @param  string|null  $tglAwal  Y-m-d; default tgl_register rekening.
+     * @param  string|null  $tglAkhir  Y-m-d; default hari ini.
+     * @return array{tabung: Tabung, produk: array<string, mixed>|null, periode: array{awal: string, akhir: string}, saldo_awal: float, saldo_akhir_periode: float, total_debit: float, total_kredit: float, rows: list<array<string, mixed>>}
+     */
+    public function statement(string $noRekening, ?string $tglAwal, ?string $tglAkhir): array
+    {
+        $account = Tabung::query()
+            ->with('nasabah:nasabah_id,nama_nasabah')
+            ->where('no_rekening', $noRekening)
+            ->firstOrFail();
+
+        $tglAwal ??= (string) $account->tgl_register;
+        $tglAkhir ??= date('Y-m-d');
+
+        if ($tglAwal > $tglAkhir) {
+            throw new BtmException('Tanggal awal periode tidak boleh melebihi tanggal akhir.');
+        }
+
+        $all = Tabtrans::query()
+            ->where('no_rekening', $noRekening)
+            ->orderBy('tgl_trans')
+            ->orderBy('tabtrans_id')
+            ->get(['tabtrans_id', 'tgl_trans', 'jam', 'kode_trans', 'my_kode_trans', 'pokok', 'kuitansi', 'keterangan', 'tob', 'no_rekening_vs']);
+
+        $netPeriode = 0.0;
+        $netSetelahAkhir = 0.0;
+        $inPeriod = [];
+        foreach ($all as $row) {
+            $tgl = (string) $row->tgl_trans;
+            $delta = (int) $row->my_kode_trans === 200 ? -(float) $row->pokok : (float) $row->pokok;
+
+            if ($tgl > $tglAkhir) {
+                $netSetelahAkhir = round($netSetelahAkhir + $delta, 2);
+            } elseif ($tgl >= $tglAwal) {
+                $netPeriode = round($netPeriode + $delta, 2);
+                $inPeriod[] = $row;
+            }
+            // sebelum tgl awal: sudah termasuk dalam saldo awal.
+        }
+
+        $saldo = round((float) $account->saldo_akhir - $netSetelahAkhir - $netPeriode, 2);
+        $saldoAwal = $saldo;
+        $totalDebit = 0.0;
+        $totalKredit = 0.0;
+        $rows = [];
+
+        foreach ($inPeriod as $row) {
+            $isDebit = (int) $row->my_kode_trans === 200;
+            $pokok = (float) $row->pokok;
+            $debit = $isDebit ? $pokok : 0.0;
+            $kredit = $isDebit ? 0.0 : $pokok;
+            $totalDebit = round($totalDebit + $debit, 2);
+            $totalKredit = round($totalKredit + $kredit, 2);
+            $saldo = round($saldo + $kredit - $debit, 2);
+
+            $rows[] = [
+                'tabtrans_id' => (int) $row->tabtrans_id,
+                'tgl_trans' => (string) $row->tgl_trans,
+                'jam' => $row->jam !== null ? substr((string) $row->jam, 0, 8) : null,
+                'kode_trans' => (string) $row->kode_trans,
+                'keterangan' => (string) $row->keterangan,
+                'kuitansi' => $row->kuitansi,
+                'tob' => $row->tob,
+                'no_rekening_vs' => $row->no_rekening_vs,
+                'debit' => $debit,
+                'kredit' => $kredit,
+                'saldo' => $saldo,
+            ];
+        }
+
+        $product = TabProduk::query()->where('kode_produk', $account->kode_produk)->first();
+
+        return [
+            'tabung' => $account,
+            'produk' => $product?->only(['kode_produk', 'deskripsi_produk']),
+            'periode' => ['awal' => $tglAwal, 'akhir' => $tglAkhir],
+            'saldo_awal' => $saldoAwal,
+            'saldo_akhir_periode' => $saldo,
+            'total_debit' => $totalDebit,
+            'total_kredit' => $totalKredit,
+            'rows' => $rows,
         ];
     }
 

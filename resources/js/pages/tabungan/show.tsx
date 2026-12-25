@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
 import {
     Field,
@@ -8,7 +9,13 @@ import {
     btnSecondary,
     inputClass,
 } from '@/components/btm';
-import { rupiah, tanggal, useAuthUser, type Paginated } from '@/lib/btm';
+import {
+    KODE_TAB,
+    rupiah,
+    tanggal,
+    useAuthUser,
+    type Paginated,
+} from '@/lib/btm';
 
 type Tabung = {
     no_rekening: string;
@@ -34,19 +41,17 @@ type Mutasi = {
     keterangan: string | null;
     tob: string | null;
     no_rekening_vs: string | null;
-};
-
-const KODE_TAB: Record<string, string> = {
-    '100': 'Setoran Tunai',
-    '200': 'Penarikan Tunai',
-    '104': 'Setoran OB (transfer masuk)',
-    '204': 'Penarikan OB (transfer keluar)',
+    debit: string | number;
+    kredit: string | number;
+    saldo: string | number;
 };
 
 export default function TabunganShow({
     tabung,
     mutasi,
     produk,
+    total_debit,
+    total_kredit,
 }: {
     tabung: Tabung;
     mutasi: Paginated<Mutasi>;
@@ -55,6 +60,8 @@ export default function TabunganShow({
         deskripsi_produk: string;
         saldo_minimum_default: string | number;
     } | null;
+    total_debit: string | number;
+    total_kredit: string | number;
 }) {
     const user = useAuthUser();
     const canTransact =
@@ -72,6 +79,27 @@ export default function TabunganShow({
     const setorError = (setor.errors as Record<string, string>).btm;
     const tarikError = (tarik.errors as Record<string, string>).btm;
     const transferError = (transfer.errors as Record<string, string>).btm;
+
+    const [koranAwal, setKoranAwal] = useState(tabung.tgl_register ?? '');
+    const [koranAkhir, setKoranAkhir] = useState(
+        tabung.last_tgl_trans ?? new Date().toISOString().slice(0, 10),
+    );
+    const koranValid = !(koranAwal && koranAkhir && koranAwal > koranAkhir);
+
+    const bukaKoran = () => {
+        const params = new URLSearchParams();
+        if (koranAwal) {
+            params.set('tgl_awal', koranAwal);
+        }
+        if (koranAkhir) {
+            params.set('tgl_akhir', koranAkhir);
+        }
+        window.open(
+            `/tabungan/${tabung.no_rekening}/koran?${params}`,
+            '_blank',
+            'noopener',
+        );
+    };
 
     return (
         <>
@@ -315,55 +343,109 @@ export default function TabunganShow({
                     </div>
                 )}
 
-                <h2 className="mb-2 font-semibold">Mutasi Rekening</h2>
+                <div className="mb-2 flex flex-wrap items-end justify-between gap-3">
+                    <h2 className="font-semibold">Mutasi Rekening</h2>
+                    <div className="flex items-end gap-2">
+                        <label className="text-xs text-muted-foreground">
+                            Dari
+                            <input
+                                type="date"
+                                value={koranAwal}
+                                onChange={(e) => setKoranAwal(e.target.value)}
+                                className={inputClass + ' mt-1 w-40'}
+                            />
+                        </label>
+                        <label className="text-xs text-muted-foreground">
+                            Sampai
+                            <input
+                                type="date"
+                                value={koranAkhir}
+                                onChange={(e) => setKoranAkhir(e.target.value)}
+                                className={inputClass + ' mt-1 w-40'}
+                            />
+                        </label>
+                        <button
+                            type="button"
+                            onClick={bukaKoran}
+                            disabled={!koranValid}
+                            title={
+                                koranValid
+                                    ? 'Cetak mutasi rekening (PDF)'
+                                    : 'Tanggal awal melebihi tanggal akhir'
+                            }
+                            className={btnSecondary}
+                        >
+                            Cetak Koran
+                        </button>
+                        <a
+                            href={`/tabungan/${tabung.no_rekening}/koran?tgl_awal=${new Date().getFullYear()}-01-01&tgl_akhir=${new Date().getFullYear()}-12-31`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={btnSecondary}
+                        >
+                            Koran tahunan
+                        </a>
+                    </div>
+                </div>
                 <div className="overflow-x-auto rounded-xl border">
                     <table className="w-full text-sm">
                         <thead className="bg-muted/50 text-left">
                             <tr>
                                 <th scope="col" className="px-3 py-2">
+                                    No
+                                </th>
+                                <th scope="col" className="px-3 py-2">
                                     Tanggal
                                 </th>
                                 <th scope="col" className="px-3 py-2">
-                                    Kode
+                                    Jam
                                 </th>
                                 <th scope="col" className="px-3 py-2">
-                                    Jenis
+                                    Jenis Transaksi
                                 </th>
                                 <th scope="col" className="px-3 py-2">
                                     Keterangan
                                 </th>
                                 <th scope="col" className="px-3 py-2">
-                                    TOB
-                                </th>
-                                <th
-                                    scope="col"
-                                    className="px-3 py-2 text-right"
-                                >
-                                    Pokok
-                                </th>
-                                <th
-                                    scope="col"
-                                    className="px-3 py-2 text-right"
-                                >
-                                    Adm
-                                </th>
-                                <th scope="col" className="px-3 py-2">
                                     Kuitansi
+                                </th>
+                                <th
+                                    scope="col"
+                                    className="px-3 py-2 text-right"
+                                >
+                                    Debit
+                                </th>
+                                <th
+                                    scope="col"
+                                    className="px-3 py-2 text-right"
+                                >
+                                    Kredit
+                                </th>
+                                <th
+                                    scope="col"
+                                    className="px-3 py-2 text-right"
+                                >
+                                    Saldo
                                 </th>
                             </tr>
                         </thead>
                         <tbody>
-                            {mutasi.data.map((m) => (
+                            {mutasi.data.map((m, i) => (
                                 <tr
                                     key={m.tabtrans_id}
                                     className="border-t hover:bg-muted/30"
                                 >
+                                    <td className="px-3 py-2 text-right tabular-nums">
+                                        {mutasi.total -
+                                            (mutasi.from ?? 1) +
+                                            1 -
+                                            i}
+                                    </td>
                                     <td className="px-3 py-2 whitespace-nowrap">
-                                        {tanggal(m.tgl_trans)}{' '}
-                                        {m.jam?.slice(0, 5) ?? ''}
+                                        {tanggal(m.tgl_trans)}
                                     </td>
                                     <td className="px-3 py-2 font-mono">
-                                        {m.kode_trans}
+                                        {m.jam?.slice(0, 8) ?? '-'}
                                     </td>
                                     <td className="px-3 py-2">
                                         {KODE_TAB[m.kode_trans] ??
@@ -378,23 +460,6 @@ export default function TabunganShow({
                                             </span>
                                         ) : null}
                                     </td>
-                                    <td className="px-3 py-2">{m.tob}</td>
-                                    <td
-                                        className={
-                                            'px-3 py-2 text-right tabular-nums ' +
-                                            (Number(m.my_kode_trans) === 200
-                                                ? 'text-red-600'
-                                                : 'text-green-700 dark:text-green-400')
-                                        }
-                                    >
-                                        {Number(m.my_kode_trans) === 200
-                                            ? '−'
-                                            : '+'}
-                                        {rupiah(m.pokok)}
-                                    </td>
-                                    <td className="px-3 py-2 text-right tabular-nums">
-                                        {rupiah(m.adm)}
-                                    </td>
                                     <td className="px-3 py-2">
                                         <Link
                                             href={`/kuitansi/tab/${m.tabtrans_id}`}
@@ -405,12 +470,25 @@ export default function TabunganShow({
                                             {m.kuitansi || 'cetak'}
                                         </Link>
                                     </td>
+                                    <td className="px-3 py-2 text-right text-red-600 tabular-nums">
+                                        {Number(m.debit) > 0
+                                            ? rupiah(m.debit)
+                                            : ''}
+                                    </td>
+                                    <td className="px-3 py-2 text-right text-green-700 tabular-nums dark:text-green-400">
+                                        {Number(m.kredit) > 0
+                                            ? rupiah(m.kredit)
+                                            : ''}
+                                    </td>
+                                    <td className="px-3 py-2 text-right tabular-nums">
+                                        {rupiah(m.saldo)}
+                                    </td>
                                 </tr>
                             ))}
                             {mutasi.data.length === 0 && (
                                 <tr>
                                     <td
-                                        colSpan={8}
+                                        colSpan={9}
                                         className="px-3 py-6 text-center text-muted-foreground"
                                     >
                                         Belum ada mutasi.
@@ -418,6 +496,25 @@ export default function TabunganShow({
                                 </tr>
                             )}
                         </tbody>
+                        <tfoot>
+                            <tr className="border-t bg-muted/40 font-semibold">
+                                <td
+                                    colSpan={6}
+                                    className="px-3 py-2 text-right"
+                                >
+                                    TOTAL
+                                </td>
+                                <td className="px-3 py-2 text-right tabular-nums">
+                                    {rupiah(total_debit)}
+                                </td>
+                                <td className="px-3 py-2 text-right tabular-nums">
+                                    {rupiah(total_kredit)}
+                                </td>
+                                <td className="px-3 py-2 text-right tabular-nums">
+                                    {rupiah(tabung.saldo_akhir)}
+                                </td>
+                            </tr>
+                        </tfoot>
                     </table>
                 </div>
                 <Pagination paginator={mutasi} />

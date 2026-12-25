@@ -3,15 +3,21 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\BtmException;
+use App\Services\LedgerService;
 use App\Services\SavingsService;
+use App\Services\SavingsStatementPdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class TabunganController extends Controller
 {
-    public function __construct(private readonly SavingsService $service) {}
+    public function __construct(
+        private readonly SavingsService $service,
+        private readonly LedgerService $ledger,
+    ) {}
 
     public function index(Request $request): Response
     {
@@ -21,6 +27,32 @@ class TabunganController extends Controller
         return Inertia::render('tabungan/index', [
             'items' => $this->service->paginate($search, $status),
             'filters' => ['q' => $search, 'status' => $status],
+        ]);
+    }
+
+    public function transactions(Request $request): Response|RedirectResponse
+    {
+        $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'dari' => ['nullable', 'date'],
+            'sampai' => ['nullable', 'date'],
+        ]);
+
+        $search = trim((string) $request->query('q', ''));
+        [$from, $to] = $this->ledger->period(
+            (string) $request->query('dari', ''),
+            (string) $request->query('sampai', ''),
+        );
+
+        try {
+            $data = $this->service->transactionList($search, $from, $to);
+        } catch (BtmException $e) {
+            return back()->withErrors(['btm' => $e->getMessage()]);
+        }
+
+        return Inertia::render('tabungan/transactions', [
+            ...$data,
+            'filters' => ['q' => $search, 'dari' => $from, 'sampai' => $to],
         ]);
     }
 
@@ -63,6 +95,32 @@ class TabunganController extends Controller
     public function show(string $noRekening): Response
     {
         return Inertia::render('tabungan/show', $this->service->detail($noRekening));
+    }
+
+    public function koran(Request $request, string $noRekening): HttpResponse|RedirectResponse
+    {
+        $request->validate([
+            'tgl_awal' => ['nullable', 'date'],
+            'tgl_akhir' => ['nullable', 'date'],
+        ]);
+
+        try {
+            $statement = $this->service->statement(
+                $noRekening,
+                $request->query('tgl_awal'),
+                $request->query('tgl_akhir'),
+            );
+            $pdf = app(SavingsStatementPdf::class)->generate($statement, (string) auth()->user()?->name);
+        } catch (BtmException $e) {
+            return back()->withErrors(['btm' => $e->getMessage()]);
+        }
+
+        $filename = 'REK-KORAN-'.preg_replace('/[^A-Za-z0-9._-]+/', '-', $noRekening).'.pdf';
+
+        return response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$filename.'"',
+        ]);
     }
 
     public function deposit(Request $request, string $noRekening): RedirectResponse
