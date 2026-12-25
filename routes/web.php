@@ -59,6 +59,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/tabungan/{noRekening}/setoran', [TabunganController::class, 'deposit'])->name('tabungan.setoran');
         Route::post('/tabungan/{noRekening}/tarikan', [TabunganController::class, 'withdrawal'])->name('tabungan.tarikan');
     });
+    Route::get('/tabungan/{noRekening}/koran', [TabunganController::class, 'koran'])->name('tabungan.koran');
     Route::get('/tabungan/{noRekening}', [TabunganController::class, 'show'])->name('tabungan.show');
 
     // --- Kredit / pembiayaan ---
