@@ -27,40 +27,62 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { useAuthUser } from '@/lib/btm';
-import type { NavItem } from '@/types';
+import type { NavGroup, NavItem } from '@/types';
 
-const mainNavItems: NavItem[] = [
-    { title: 'Dashboard', href: '/dashboard', icon: LayoutGrid },
-    { title: 'Nasabah', href: '/nasabah', icon: Users },
-    { title: 'Tabungan', href: '/tabungan', icon: PiggyBank },
-    { title: 'Pembiayaan', href: '/kredit', icon: Landmark },
-    { title: 'SPP', href: '/spp', icon: FileSignature },
-    { title: 'Neraca Percobaan', href: '/gl/neraca-percobaan', icon: Scale },
-    { title: 'Buku Besar', href: '/gl/buku-besar', icon: BookOpen },
-    { title: 'Jurnal Umum', href: '/gl/jurnal', icon: ListTree },
+const mainNavGroups: NavGroup[] = [
     {
-        title: 'Pengguna',
-        href: '/users',
-        icon: UserCog,
-        permission: 'users.manage',
+        title: 'Ringkasan',
+        items: [{ title: 'Dashboard', href: '/dashboard', icon: LayoutGrid }],
     },
     {
-        title: 'Role & Izin',
-        href: '/roles',
-        icon: ShieldCheck,
-        permission: 'roles.manage',
+        title: 'Operasional',
+        items: [
+            { title: 'Nasabah', href: '/nasabah', icon: Users },
+            { title: 'Tabungan', href: '/tabungan', icon: PiggyBank },
+            { title: 'Pembiayaan', href: '/kredit', icon: Landmark },
+            { title: 'SPP', href: '/spp', icon: FileSignature },
+        ],
     },
     {
-        title: 'Pengaturan',
-        href: '/settings/calculation',
-        icon: Settings,
-        permission: 'settings.manage',
+        title: 'Akuntansi',
+        items: [
+            {
+                title: 'Neraca Percobaan',
+                href: '/gl/neraca-percobaan',
+                icon: Scale,
+            },
+            { title: 'Buku Besar', href: '/gl/buku-besar', icon: BookOpen },
+            { title: 'Jurnal Umum', href: '/gl/jurnal', icon: ListTree },
+        ],
     },
     {
-        title: 'Pihak SPP',
-        href: '/settings/pihak',
-        icon: Contact,
-        permission: 'settings.manage',
+        title: 'Administrasi',
+        items: [
+            {
+                title: 'Pengguna',
+                href: '/users',
+                icon: UserCog,
+                permission: 'users.manage',
+            },
+            {
+                title: 'Role & Izin',
+                href: '/roles',
+                icon: ShieldCheck,
+                permission: 'roles.manage',
+            },
+            {
+                title: 'Pengaturan',
+                href: '/settings/calculation',
+                icon: Settings,
+                permission: 'settings.manage',
+            },
+            {
+                title: 'Pihak SPP',
+                href: '/settings/pihak',
+                icon: Contact,
+                permission: 'settings.manage',
+            },
+        ],
     },
 ];
 
@@ -68,11 +90,16 @@ const footerNavItems: NavItem[] = [];
 
 export function AppSidebar() {
     const user = useAuthUser();
-    const mainNav = mainNavItems.filter(
-        (item) =>
-            !item.permission ||
-            (user?.permissions?.includes(item.permission) ?? false),
-    );
+    const mainNav = mainNavGroups
+        .map((group) => ({
+            ...group,
+            items: group.items.filter(
+                (item) =>
+                    !item.permission ||
+                    (user?.permissions?.includes(item.permission) ?? false),
+            ),
+        }))
+        .filter((group) => group.items.length > 0);
 
     return (
         <Sidebar collapsible="icon" variant="inset">
@@ -89,7 +116,7 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-                <NavMain items={mainNav} />
+                <NavMain groups={mainNav} />
             </SidebarContent>
 
             <SidebarFooter>
