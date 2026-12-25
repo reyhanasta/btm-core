@@ -19,6 +19,14 @@ export function angka(value: number | string | null | undefined): string {
     });
 }
 
+/** Kode transaksi tabungan legacy → label. */
+export const KODE_TAB: Record<string, string> = {
+    '100': 'Setoran Tunai',
+    '200': 'Penarikan Tunai',
+    '104': 'Setoran OB',
+    '204': 'Penarikan OB',
+};
+
 /** Tanggal Y-m-d → "19 Des 2026" (aman untuk null / zero-date). */
 export function tanggal(value: string | null | undefined): string {
     if (!value || value.startsWith('0000')) {

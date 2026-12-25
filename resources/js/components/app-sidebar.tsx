@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import {
+    ArrowLeftRight,
     BookOpen,
     Contact,
     FileSignature,
@@ -39,6 +40,11 @@ const mainNavGroups: NavGroup[] = [
         items: [
             { title: 'Nasabah', href: '/nasabah', icon: Users },
             { title: 'Tabungan', href: '/tabungan', icon: PiggyBank },
+            {
+                title: 'Transaksi Tabungan',
+                href: '/tabungan/transactions',
+                icon: ArrowLeftRight,
+            },
             { title: 'Pembiayaan', href: '/kredit', icon: Landmark },
             { title: 'SPP', href: '/spp', icon: FileSignature },
         ],

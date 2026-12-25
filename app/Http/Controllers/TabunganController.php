@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\BtmException;
+use App\Services\LedgerService;
 use App\Services\SavingsService;
 use App\Services\SavingsStatementPdf;
 use Illuminate\Http\RedirectResponse;
@@ -13,7 +14,10 @@ use Inertia\Response;
 
 class TabunganController extends Controller
 {
-    public function __construct(private readonly SavingsService $service) {}
+    public function __construct(
+        private readonly SavingsService $service,
+        private readonly LedgerService $ledger,
+    ) {}
 
     public function index(Request $request): Response
     {
@@ -23,6 +27,32 @@ class TabunganController extends Controller
         return Inertia::render('tabungan/index', [
             'items' => $this->service->paginate($search, $status),
             'filters' => ['q' => $search, 'status' => $status],
+        ]);
+    }
+
+    public function transactions(Request $request): Response|RedirectResponse
+    {
+        $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'dari' => ['nullable', 'date'],
+            'sampai' => ['nullable', 'date'],
+        ]);
+
+        $search = trim((string) $request->query('q', ''));
+        [$from, $to] = $this->ledger->period(
+            (string) $request->query('dari', ''),
+            (string) $request->query('sampai', ''),
+        );
+
+        try {
+            $data = $this->service->transactionList($search, $from, $to);
+        } catch (BtmException $e) {
+            return back()->withErrors(['btm' => $e->getMessage()]);
+        }
+
+        return Inertia::render('tabungan/transactions', [
+            ...$data,
+            'filters' => ['q' => $search, 'dari' => $from, 'sampai' => $to],
         ]);
     }
 

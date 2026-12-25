@@ -9,7 +9,13 @@ import {
     btnSecondary,
     inputClass,
 } from '@/components/btm';
-import { rupiah, tanggal, useAuthUser, type Paginated } from '@/lib/btm';
+import {
+    KODE_TAB,
+    rupiah,
+    tanggal,
+    useAuthUser,
+    type Paginated,
+} from '@/lib/btm';
 
 type Tabung = {
     no_rekening: string;
@@ -38,13 +44,6 @@ type Mutasi = {
     debit: string | number;
     kredit: string | number;
     saldo: string | number;
-};
-
-const KODE_TAB: Record<string, string> = {
-    '100': 'Setoran Tunai',
-    '200': 'Penarikan Tunai',
-    '104': 'Setoran OB',
-    '204': 'Penarikan OB',
 };
 
 export default function TabunganShow({
