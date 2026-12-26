@@ -290,7 +290,7 @@ export default function TabunganCreate({
                                     onChange={(e) =>
                                         setData('kuitansi', e.target.value)
                                     }
-                                    placeholder="Otomatis jika kosong"
+                                    placeholder="Kosongkan jika tidak ada"
                                     className={inputClass}
                                 />
                             </Field>

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Exceptions\BtmException;
 use App\Exceptions\RekeningTutupException;
 use App\Exceptions\SaldoTidakCukupException;
+use App\Legacy\IbsSettings;
 use App\Models\Perkiraan;
 use App\Models\Tabung;
 use App\Services\SavingsService;
@@ -17,6 +18,13 @@ class SavingsServiceTest extends LegacyTestCase
 
     private function service(): SavingsService
     {
+        $this->app->instance(IbsSettings::class, new IbsSettings([
+            'TAB_TRANSAKSI_BACK_DATE' => 'YA',
+            'SYS_AKTIF_TUTUP_TRANSAKSI' => 'TIDAK',
+            'SYS_AKTIF_TUTUP_TRANSAKSI_BULANAN' => 'TIDAK',
+        ]));
+        $this->app->forgetInstance(SavingsService::class);
+
         return app(SavingsService::class);
     }
 
@@ -26,14 +34,16 @@ class SavingsServiceTest extends LegacyTestCase
 
         // --- tabtrans ---
         $row = DB::connection('legacy')->table('tabtrans')->where('tabtrans_id', $trx->tabtrans_id)->first();
-        $this->assertSame(1001, (int) $row->tabtrans_id);
+        $this->assertSame(1002, (int) $row->tabtrans_id);
+        $this->assertSame(1001, (int) $row->common_id);
         $this->assertSame('2026-12-19', $row->tgl_trans);
         $this->assertSame(self::REK, $row->no_rekening);
         $this->assertSame('100', $row->kode_trans);
         $this->assertSame(100, (int) $row->my_kode_trans);
+        $this->assertSame('01', $row->sandi_trans);
         $this->assertEquals(50000, (float) $row->pokok);
         $this->assertEquals(0, (float) $row->adm);
-        $this->assertSame('K-1001', $row->kuitansi);
+        $this->assertSame('', $row->kuitansi);
         $this->assertSame(20025, (int) $row->userid);
         $this->assertSame('Setoran Tabungan Tunai an: 06-100-000001 NASABAH UJI', $row->keterangan);
         $this->assertSame('1', $row->verifikasi);
@@ -45,19 +55,20 @@ class SavingsServiceTest extends LegacyTestCase
         // --- tabung ---
         $rek = Tabung::find(self::REK);
         $this->assertEquals(150000, (float) $rek->saldo_akhir); // 100.000 + 50.000
-        $this->assertSame('2026-12-19', $rek->last_tgl_trans);
+        $this->assertNull($rek->last_tgl_trans); // IBS tidak mengisi last_tgl_trans
 
-        // --- jurnal: master 1002, detail 1003 (D kas) + 1004 (K hutang pokok) ---
-        $master = DB::connection('legacy')->table('transaksi_master')->where('trans_id', 1002)->first();
+        // --- jurnal: master 1003, detail 1004 (D kas) + 1005 (K hutang pokok) ---
+        $master = DB::connection('legacy')->table('transaksi_master')->where('trans_id', 1003)->first();
         $this->assertNotNull($master);
         $this->assertSame('TAB', $master->kode_jurnal);
         $this->assertSame('TAB', $master->modul_id_source);
-        $this->assertSame(1001, (int) $master->trans_id_source);
+        $this->assertSame(1002, (int) $master->trans_id_source);
         $this->assertSame('Setoran Tabungan Tunai an: 06-100-000001 NASABAH UJI', $master->uraian);
         $this->assertSame(20025, (int) $master->userid);
 
-        $details = DB::connection('legacy')->table('transaksi_detail')->where('master_id', 1002)->orderBy('trans_id')->get();
+        $details = DB::connection('legacy')->table('transaksi_detail')->where('master_id', 1003)->orderBy('trans_id')->get();
         $this->assertCount(2, $details);
+        $this->assertSame([1004, 1005], $details->pluck('trans_id')->map(fn ($value) => (int) $value)->all());
         $this->assertSame(['1010101', '20101'], $details->pluck('kode_perk')->all());
         $this->assertEquals(50000, (float) $details[0]->debet);
         $this->assertEquals(0, (float) $details[0]->kredit);
@@ -76,6 +87,7 @@ class SavingsServiceTest extends LegacyTestCase
         $row = DB::connection('legacy')->table('tabtrans')->where('tabtrans_id', $trx->tabtrans_id)->first();
         $this->assertSame('200', $row->kode_trans);
         $this->assertSame(200, (int) $row->my_kode_trans);
+        $this->assertSame('02', $row->sandi_trans);
         $this->assertEquals(90000, (float) $row->pokok);
         $this->assertSame('Pengambilan Tabungan Tunai an: 06-100-000001 NASABAH UJI', $row->keterangan);
 
@@ -143,6 +155,7 @@ class SavingsServiceTest extends LegacyTestCase
         $keluar = DB::connection('legacy')->table('tabtrans')->where('tabtrans_id', $hasil['keluar']->tabtrans_id)->first();
         $this->assertSame('204', $keluar->kode_trans);
         $this->assertSame(200, (int) $keluar->my_kode_trans);
+        $this->assertSame('10', $keluar->sandi_trans);
         $this->assertSame('O', $keluar->tob);
         $this->assertSame('20101', $keluar->kode_perk_ob);
         $this->assertSame('06-100-000002', $keluar->no_rekening_vs);
@@ -151,6 +164,8 @@ class SavingsServiceTest extends LegacyTestCase
         $masuk = DB::connection('legacy')->table('tabtrans')->where('tabtrans_id', $hasil['masuk']->tabtrans_id)->first();
         $this->assertSame('104', $masuk->kode_trans);
         $this->assertSame(100, (int) $masuk->my_kode_trans);
+        $this->assertSame('11', $masuk->sandi_trans);
+        $this->assertSame((int) $keluar->common_id, (int) $masuk->common_id);
         $this->assertSame('O', $masuk->tob);
         $this->assertSame('20101', $masuk->kode_perk_ob);
         $this->assertSame(self::REK, $masuk->no_rekening_vs);
@@ -198,8 +213,16 @@ class SavingsServiceTest extends LegacyTestCase
         $this->assertSame('100', $rek->kode_produk);
         $this->assertSame('000001', $rek->nasabah_id);
         $this->assertEquals(2.00, (float) $rek->suku_bunga);
-        $this->assertEquals(10000, (float) $rek->minimum);
-        $this->assertEquals(10000, (float) $rek->setoran_minimum);
+        $this->assertNull($rek->minimum);
+        $this->assertNull($rek->setoran_minimum);
+        $this->assertNull($rek->setoran_awal);
+        $this->assertNull($rek->no_alternatif);
+        $this->assertNull($rek->userid);
+        $this->assertSame('874', (string) $rek->kode_bi_pemilik);
+        $this->assertSame('001', (string) $rek->kode_group1);
+        $this->assertSame('001', (string) $rek->kode_group2);
+        $this->assertSame('001', (string) $rek->kode_group3);
+        $this->assertEquals(0, (float) $rek->adm_per_bln);
         $this->assertSame(1, (int) $rek->status);
         $this->assertSame('06', $rek->kode_kantor);
         $this->assertEquals(20000, (float) $rek->saldo_akhir);
@@ -207,10 +230,13 @@ class SavingsServiceTest extends LegacyTestCase
         $trx = DB::connection('legacy')->table('tabtrans')->where('no_rekening', '06-100-000002')->first();
         $this->assertNotNull($trx);
         $this->assertSame('100', $trx->kode_trans);
+        $this->assertSame('01', $trx->sandi_trans);
+        $this->assertSame('', $trx->kuitansi);
         $this->assertEquals(20000, (float) $trx->pokok);
 
         $this->assertSame(1, DB::connection('legacy')->table('transaksi_master')->count());
         $this->assertEquals(20000, (float) Perkiraan::find('1010101')->saldo_akhir);
         $this->assertEquals(20000, (float) Perkiraan::find('20101')->saldo_akhir);
+        $this->assertSame(1005, (int) DB::connection('legacy')->table('my_id_generator')->value('next_id'));
     }
 }

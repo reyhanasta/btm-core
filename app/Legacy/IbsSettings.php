@@ -9,6 +9,9 @@ use Illuminate\Support\Facades\DB;
  * Pembaca parameter legacy IBS (tabel ussi_sys.sys_mysysid) yang menentukan
  * perilaku transaksi tabungan: verifikasi, backdate, dan tutup buku.
  *
+ * Produksi IBS menyimpan nilai aktif pada kolom KEYVALUE1 (KEYVALUE masih
+ * berisi default/demo vendor; lihat snapshot rengat-sys 17-12-2026).
+ *
  * Nilai override dipakai oleh test agar perilaku parameter bisa diuji
  * tanpa mengubah DB sys produksi.
  */
@@ -19,9 +22,6 @@ class IbsSettings
 
     /** @var array<string, ?string>|null */
     private ?array $values = null;
-
-    /** @var array<string, array<string, ?string>>|null */
-    private ?array $rows = null;
 
     /**
      * @param  array<string, ?string>  $overrides
@@ -56,7 +56,7 @@ class IbsSettings
 
     public function tabBackdateAllowed(): bool
     {
-        return strtoupper((string) $this->get('TAB_TRANSAKSI_BACK_DATE', 'YA')) === 'YA';
+        return strtoupper((string) $this->get('TAB_TRANSAKSI_BACK_DATE', 'TIDAK')) === 'YA';
     }
 
     public function transactionCutoffDate(): ?string
@@ -105,21 +105,12 @@ class IbsSettings
 
     public function templateForBranch(string $branchCode): ?string
     {
-        $row = $this->row('TAB_TEMPLATE_NO_REKENING');
-        if ($row === null) {
+        $value = $this->get('TAB_TEMPLATE_NO_REKENING');
+        if ($value === null || ! str_starts_with($value, $branchCode.'-')) {
             return null;
         }
 
-        $prefix = $branchCode.'-';
-
-        foreach (['keyvalue', 'keyvalue1', 'keyvalue2', 'keyvalue3'] as $column) {
-            $value = trim((string) ($row[$column] ?? ''));
-            if ($value !== '' && str_starts_with($value, $prefix)) {
-                return $value;
-            }
-        }
-
-        return null;
+        return $value;
     }
 
     private function verificationFlag(?string $mode): string
@@ -136,7 +127,7 @@ class IbsSettings
             try {
                 $this->values = DB::connection('sys')
                     ->table('sys_mysysid')
-                    ->pluck('keyvalue', 'keyname')
+                    ->pluck('keyvalue1', 'keyname')
                     ->map(fn ($value): ?string => $value === null ? null : trim((string) $value))
                     ->all();
             } catch (\Throwable) {
@@ -145,32 +136,6 @@ class IbsSettings
         }
 
         return $this->values;
-    }
-
-    /**
-     * @return array<string, ?string>|null
-     */
-    private function row(string $key): ?array
-    {
-        if ($this->rows === null) {
-            $this->rows = [];
-            try {
-                foreach (DB::connection('sys')->table('sys_mysysid')
-                    ->whereIn('keyname', ['TAB_TEMPLATE_NO_REKENING'])
-                    ->get(['keyname', 'keyvalue', 'keyvalue1', 'keyvalue2', 'keyvalue3']) as $row) {
-                    $this->rows[(string) $row->keyname] = [
-                        'keyvalue' => $row->keyvalue !== null ? trim((string) $row->keyvalue) : null,
-                        'keyvalue1' => $row->keyvalue1 !== null ? trim((string) $row->keyvalue1) : null,
-                        'keyvalue2' => $row->keyvalue2 !== null ? trim((string) $row->keyvalue2) : null,
-                        'keyvalue3' => $row->keyvalue3 !== null ? trim((string) $row->keyvalue3) : null,
-                    ];
-                }
-            } catch (\Throwable) {
-                $this->rows = [];
-            }
-        }
-
-        return $this->rows[$key] ?? null;
     }
 
     private function parseDate(?string $value): ?string

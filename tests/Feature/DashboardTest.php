@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Legacy\IbsSettings;
 use App\Models\User;
 use App\Services\LoanService;
 use App\Services\SavingsService;
@@ -37,6 +38,13 @@ class DashboardTest extends LegacyTestCase
     public function test_rincian_transaksi_dihitung_per_tanggal(): void
     {
         $this->actingAs($this->user());
+
+        $this->app->instance(IbsSettings::class, new IbsSettings([
+            'TAB_TRANSAKSI_BACK_DATE' => 'YA',
+            'SYS_AKTIF_TUTUP_TRANSAKSI' => 'TIDAK',
+            'SYS_AKTIF_TUTUP_TRANSAKSI_BULANAN' => 'TIDAK',
+        ]));
+        $this->app->forgetInstance(SavingsService::class);
 
         $today = '2026-12-19';
         $savings = app(SavingsService::class);

@@ -692,7 +692,7 @@ export default function TabunganShow({
                                                         e.target.value,
                                                     )
                                                 }
-                                                placeholder="Otomatis jika kosong"
+                                                placeholder="Kosongkan jika tidak ada"
                                                 className={inputClass}
                                             />
                                         </Field>
@@ -850,7 +850,7 @@ export default function TabunganShow({
                                                         e.target.value,
                                                     )
                                                 }
-                                                placeholder="Otomatis jika kosong"
+                                                placeholder="Kosongkan jika tidak ada"
                                                 className={inputClass}
                                             />
                                         </Field>
@@ -1192,7 +1192,7 @@ export default function TabunganShow({
                                                         e.target.value,
                                                     )
                                                 }
-                                                placeholder="Otomatis jika kosong"
+                                                placeholder="Kosongkan jika tidak ada"
                                                 className={inputClass}
                                             />
                                         </Field>
@@ -1214,7 +1214,7 @@ export default function TabunganShow({
                                                         e.target.value,
                                                     )
                                                 }
-                                                placeholder="Otomatis jika kosong"
+                                                placeholder="Kosongkan jika tidak ada"
                                                 className={inputClass}
                                             />
                                         </Field>

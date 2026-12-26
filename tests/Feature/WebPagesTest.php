@@ -174,9 +174,9 @@ class WebPagesTest extends LegacyTestCase
         $setoran = $this->actingAs($teller)->post('/tabungan/06-100-000001/setoran', ['nominal' => 50000]);
         $setoran->assertRedirect(route('tabungan.show', '06-100-000001'));
 
-        $kuitansi = DB::connection('legacy')->table('tabtrans')->where('no_rekening', '06-100-000001')->value('kuitansi');
-        $this->assertNotNull($kuitansi);
-        $setoran->assertToast('success', "Setoran berhasil. Kuitansi {$kuitansi}.");
+        $rowSetoran = DB::connection('legacy')->table('tabtrans')->where('no_rekening', '06-100-000001')->first();
+        $this->assertSame('', $rowSetoran->kuitansi);
+        $setoran->assertToast('success', "Setoran berhasil. Kuitansi K-{$rowSetoran->tabtrans_id}.");
         $this->assertEquals(150000, (float) DB::connection('legacy')->table('tabung')->where('no_rekening', '06-100-000001')->value('saldo_akhir'));
 
         // penarikan 90.000 (sisa 60.000) OK

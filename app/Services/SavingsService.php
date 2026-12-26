@@ -30,6 +30,21 @@ class SavingsService
         'tabung', 'tab_produk', 'tab_integrasi', 'tab_kode_trans', 'nasabah', 'tabtrans', 'transaksi_master', 'transaksi_detail',
     ];
 
+    /**
+     * Fallback sandi trans mengikuti semantik tab_sandi_trans produksi
+     * (100/101/200/201 terverifikasi dari data IBS; 104/204 menunggu uji staging).
+     *
+     * @var array<string, string>
+     */
+    private const SANDI_TRANS_FALLBACK = [
+        '100' => '01',
+        '101' => '03',
+        '104' => '11',
+        '200' => '02',
+        '201' => '05',
+        '204' => '10',
+    ];
+
     public function __construct(
         private readonly JournalService $journal,
         private readonly IbsSettings $settings,
@@ -448,14 +463,13 @@ class SavingsService
                 throw new BtmException("Kode integrasi tabungan {$kodeIntegrasi} tidak ditemukan di tab_integrasi.");
             }
 
+            $integrasi = $this->integrationRow($conn, $kodeIntegrasi);
+
             if ($initialDeposit > 0) {
-                $this->cashAccount($product);
-                $this->liabilityAccount($product);
+                $this->cashAccount($product, $integrasi);
+                $this->liabilityAccount($product, $integrasi);
                 if ($adm > 0) {
-                    $this->admAccount($product);
-                }
-                if ($kuitansi !== null && trim($kuitansi) !== '') {
-                    $this->assertKuitansiAvailable($conn, trim($kuitansi));
+                    $this->admAccount($product, $integrasi);
                 }
             }
 
@@ -464,7 +478,6 @@ class SavingsService
 
             $account = new Tabung;
             $account->no_rekening = $accountNumber;
-            $account->no_alternatif = '';
             $account->nasabah_id = $customerRow->nasabah_id;
             $account->kode_produk = $product->kode_produk;
             $account->kode_integrasi = $kodeIntegrasi;
@@ -472,17 +485,18 @@ class SavingsService
             $account->persen_pph = $product->pph_default ?? 0;
             $account->tgl_register = $date;
             $account->saldo_akhir = 0;
-            $account->setoran_awal = round($initialDeposit, 2);
-            $account->minimum = $product->saldo_minimum_default ?? 0;
-            $account->setoran_minimum = $product->setoran_minimum_default ?? 0;
+            $account->kode_bi_pemilik = (string) $this->settings->get('SYS_KODE_BI_PEMILIK_DEFAULT', '874');
+            $account->kode_group1 = '001';
+            $account->kode_group2 = '001';
+            $account->kode_group3 = '001';
+            $account->adm_per_bln = 0;
             $account->verifikasi = $this->settings->tabVerifikasiRekening();
             $account->status = 1;
             $account->kode_kantor = $officeCode;
-            $account->userid = $userId;
             $account->save();
 
             if ($initialDeposit > 0) {
-                $this->postCashDeposit($account, $customerRow, $product, $initialDeposit, $date, $userId, $time ?? date('H:i:s'), $adm, $kuitansi);
+                $this->postCashDeposit($account, $customerRow, $product, $integrasi, $initialDeposit, $date, $userId, $time ?? date('H:i:s'), $adm, $kuitansi);
             }
 
             return $account->fresh();
@@ -511,9 +525,9 @@ class SavingsService
         $this->settings->assertTransactionDate($tgl, 'Setoran');
 
         return LegacyLock::run(self::LOCK_TABLES, function () use ($noRekening, $nominal, $tgl, $userId, $jam, $adm, $kuitansi) {
-            [$rek, $nasabah, $produk] = $this->loadActiveAccount($noRekening);
+            [$rek, $nasabah, $produk, $integrasi] = $this->loadActiveAccount($noRekening);
 
-            return $this->postCashDeposit($rek, $nasabah, $produk, $nominal, $tgl, $userId, $jam ?? date('H:i:s'), $adm, $kuitansi);
+            return $this->postCashDeposit($rek, $nasabah, $produk, $integrasi, $nominal, $tgl, $userId, $jam ?? date('H:i:s'), $adm, $kuitansi);
         });
     }
 
@@ -540,7 +554,7 @@ class SavingsService
 
         return LegacyLock::run(self::LOCK_TABLES, function () use ($noRekening, $nominal, $tgl, $userId, $jam, $adm, $kuitansi) {
             $conn = DB::connection('legacy');
-            [$rek, $nasabah, $produk] = $this->loadActiveAccount($noRekening);
+            [$rek, $nasabah, $produk, $integrasi] = $this->loadActiveAccount($noRekening);
             $nominal = round($nominal, 2);
 
             $saldo = (float) $rek->saldo_akhir;
@@ -550,47 +564,58 @@ class SavingsService
                 throw SaldoTidakCukupException::make($saldo, $totalDebit, $minimum);
             }
 
-            $cashAccount = $this->cashAccount($produk);
-            $liabilityAccount = $this->liabilityAccount($produk);
-            $admAccount = $adm > 0 ? $this->admAccount($produk) : null;
+            $cashAccount = $this->cashAccount($produk, $integrasi);
+            $liabilityAccount = $this->liabilityAccount($produk, $integrasi);
+            $admAccount = $adm > 0 ? $this->admAccount($produk, $integrasi) : null;
 
             $kantor = (string) BtmSetting::get('kode_kantor', '06');
+            $commonId = IdGenerator::next();
+            $jamResolved = $jam ?? date('H:i:s');
+
+            if ($adm > 0) {
+                $this->postAdminFee(
+                    $conn, $rek, $nasabah, $adm, $tgl, $userId, $jamResolved,
+                    $kantor, (string) $liabilityAccount, (string) $admAccount, $commonId,
+                    'Adm Penarikan Tabungan Tunai',
+                );
+            }
+
             $id = IdGenerator::next();
-            $kuitansiResolved = $this->resolveKuitansi($conn, $kuitansi, $id);
+            $kuitansiResolved = trim((string) $kuitansi);
             $nama = (string) $nasabah->nama_nasabah;
             $keterangan = "Pengambilan Tabungan Tunai an: {$rek->no_rekening} {$nama}";
 
             $conn->table('tabtrans')->insert([
                 'tabtrans_id' => $id,
+                'common_id' => $commonId,
                 'tgl_trans' => $tgl,
                 'no_rekening' => $rek->no_rekening,
                 'kode_trans' => '200',
                 'my_kode_trans' => 200,
                 'sandi_trans' => $this->sandiTrans($conn, '200'),
                 'pokok' => $nominal,
-                'adm' => $adm,
+                'adm' => 0,
                 'kuitansi' => $kuitansiResolved,
                 'userid' => $userId,
                 'keterangan' => LegacyText::cut($keterangan, 120),
                 'verifikasi' => $this->settings->tabVerifikasiTransaksi(),
                 'tob' => 'T',
+                'kode_perk_ob' => '',
+                'no_rekening_vs' => '',
                 'posted_to_gl' => 1,
                 'kode_kantor' => $kantor,
-                'jam' => $jam ?? date('H:i:s'),
+                'adm_penutupan' => $adm,
+                'jam' => $jamResolved,
             ]);
 
             $conn->table('tabung')->where('no_rekening', $rek->no_rekening)->update([
                 'saldo_akhir' => round($saldo - $totalDebit, 2),
-                'last_tgl_trans' => $tgl,
             ]);
 
             $rows = [
-                ['kode_perk' => $liabilityAccount, 'debet' => $totalDebit, 'kredit' => 0],
+                ['kode_perk' => $liabilityAccount, 'debet' => $nominal, 'kredit' => 0],
                 ['kode_perk' => $cashAccount, 'debet' => 0, 'kredit' => $nominal],
             ];
-            if ($adm > 0) {
-                $rows[] = ['kode_perk' => $admAccount, 'debet' => 0, 'kredit' => $adm];
-            }
 
             $this->journal->post($id, 'TAB', $tgl, $keterangan, $rows, $userId, $kuitansiResolved);
 
@@ -642,8 +667,8 @@ class SavingsService
             $jam ??= date('H:i:s');
             $kantor = (string) BtmSetting::get('kode_kantor', '06');
 
-            [$src, $nasabahSrc, $produkSrc] = $this->loadActiveAccount($dariRekening);
-            [$dst, $nasabahDst, $produkDst] = $this->loadActiveAccount($keRekening);
+            [$src, $nasabahSrc, $produkSrc, $integrasiSrc] = $this->loadActiveAccount($dariRekening);
+            [$dst, $nasabahDst, $produkDst, $integrasiDst] = $this->loadActiveAccount($keRekening);
 
             $saldoSrc = (float) $src->saldo_akhir;
             $minimum = $this->accountMinimum($src, $produkSrc);
@@ -652,21 +677,23 @@ class SavingsService
                 throw SaldoTidakCukupException::make($saldoSrc, $totalDebit, $minimum);
             }
 
-            $liabilitySrc = $this->liabilityAccount($produkSrc);
-            $liabilityDst = $this->liabilityAccount($produkDst);
-            $admAccount = $adm > 0 ? $this->admAccount($produkSrc) : null;
+            $liabilitySrc = $this->liabilityAccount($produkSrc, $integrasiSrc);
+            $liabilityDst = $this->liabilityAccount($produkDst, $integrasiDst);
+            $admAccount = $adm > 0 ? $this->admAccount($produkSrc, $integrasiSrc) : null;
 
+            $commonId = IdGenerator::next();
             $idKeluar = IdGenerator::next();
             $idMasuk = IdGenerator::next();
-            $kuitansiKeluarResolved = $this->resolveKuitansi($conn, $kuitansiKeluar, $idKeluar);
-            $kuitansiMasukResolved = $this->resolveKuitansi($conn, $kuitansiMasuk, $idMasuk);
-            if ($kuitansiKeluarResolved === $kuitansiMasukResolved) {
+            $kuitansiKeluarResolved = trim((string) $kuitansiKeluar);
+            $kuitansiMasukResolved = trim((string) $kuitansiMasuk);
+            if ($kuitansiKeluarResolved !== '' && $kuitansiKeluarResolved === $kuitansiMasukResolved) {
                 throw new BtmException('No. kuitansi keluar dan masuk tidak boleh sama.');
             }
             $ketKeluar = "Pengambilan OB ke Rekening Tabungan {$dst->no_rekening} an: {$nasabahDst->nama_nasabah}";
 
             $conn->table('tabtrans')->insert([
                 'tabtrans_id' => $idKeluar,
+                'common_id' => $commonId,
                 'tgl_trans' => $tgl,
                 'no_rekening' => $src->no_rekening,
                 'kode_trans' => '204',
@@ -683,6 +710,7 @@ class SavingsService
                 'no_rekening_vs' => $dst->no_rekening,
                 'posted_to_gl' => 1,
                 'kode_kantor' => $kantor,
+                'adm_penutupan' => $adm,
                 'jam' => $jam,
             ]);
 
@@ -690,6 +718,7 @@ class SavingsService
 
             $conn->table('tabtrans')->insert([
                 'tabtrans_id' => $idMasuk,
+                'common_id' => $commonId,
                 'tgl_trans' => $tgl,
                 'no_rekening' => $dst->no_rekening,
                 'kode_trans' => '104',
@@ -706,16 +735,15 @@ class SavingsService
                 'no_rekening_vs' => $src->no_rekening,
                 'posted_to_gl' => 1,
                 'kode_kantor' => $kantor,
+                'adm_penutupan' => 0,
                 'jam' => $jam,
             ]);
 
             $conn->table('tabung')->where('no_rekening', $src->no_rekening)->update([
                 'saldo_akhir' => round($saldoSrc - $totalDebit, 2),
-                'last_tgl_trans' => $tgl,
             ]);
             $conn->table('tabung')->where('no_rekening', $dst->no_rekening)->update([
                 'saldo_akhir' => round((float) $dst->saldo_akhir + $nominal, 2),
-                'last_tgl_trans' => $tgl,
             ]);
 
             $uraian = "Transfer Antar Tabungan OB {$src->no_rekening} -> {$dst->no_rekening} a.n. {$nasabahSrc->nama_nasabah}";
@@ -736,7 +764,7 @@ class SavingsService
     }
 
     /**
-     * @return array{0: Tabung, 1: Nasabah, 2: TabProduk}
+     * @return array{0: Tabung, 1: Nasabah, 2: TabProduk, 3: ?object}
      */
     private function loadActiveAccount(string $noRekening): array
     {
@@ -759,13 +787,14 @@ class SavingsService
             throw new BtmException("Produk tabungan {$rek->kode_produk} untuk rekening {$noRekening} tidak ditemukan.");
         }
 
-        return [$rek, $nasabah, $produk];
+        return [$rek, $nasabah, $produk, $this->integrationRow(DB::connection('legacy'), $rek->kode_integrasi)];
     }
 
     private function postCashDeposit(
         Tabung $rek,
         Nasabah $nasabah,
         TabProduk $produk,
+        ?object $integrasi,
         float $nominal,
         string $tgl,
         int $userId,
@@ -776,51 +805,108 @@ class SavingsService
         $conn = DB::connection('legacy');
         $nominal = round($nominal, 2);
         $adm = round($adm, 2);
-        $cashAccount = $this->cashAccount($produk);
-        $liabilityAccount = $this->liabilityAccount($produk);
-        $admAccount = $adm > 0 ? $this->admAccount($produk) : null;
+        $cashAccount = $this->cashAccount($produk, $integrasi);
+        $liabilityAccount = $this->liabilityAccount($produk, $integrasi);
+        $admAccount = $adm > 0 ? $this->admAccount($produk, $integrasi) : null;
 
         $kantor = (string) BtmSetting::get('kode_kantor', '06');
+        $commonId = IdGenerator::next();
+
+        if ($adm > 0) {
+            $this->postAdminFee(
+                $conn, $rek, $nasabah, $adm, $tgl, $userId, $jam,
+                $kantor, (string) $liabilityAccount, (string) $admAccount, $commonId,
+                'Adm Setoran Tabungan Tunai',
+            );
+        }
+
         $id = IdGenerator::next();
-        $kuitansiResolved = $this->resolveKuitansi($conn, $kuitansi, $id);
+        $kuitansiResolved = trim((string) $kuitansi);
         $nama = (string) $nasabah->nama_nasabah;
         $keterangan = "Setoran Tabungan Tunai an: {$rek->no_rekening} {$nama}";
+        $totalPokok = round($nominal + $adm, 2);
 
         $conn->table('tabtrans')->insert([
             'tabtrans_id' => $id,
+            'common_id' => $commonId,
             'tgl_trans' => $tgl,
             'no_rekening' => $rek->no_rekening,
             'kode_trans' => '100',
             'my_kode_trans' => 100,
             'sandi_trans' => $this->sandiTrans($conn, '100'),
-            'pokok' => $nominal,
-            'adm' => $adm,
+            'pokok' => $totalPokok,
+            'adm' => 0,
             'kuitansi' => $kuitansiResolved,
             'userid' => $userId,
             'keterangan' => LegacyText::cut($keterangan, 120),
             'verifikasi' => $this->settings->tabVerifikasiTransaksi(),
             'tob' => 'T',
+            'kode_perk_ob' => '',
+            'no_rekening_vs' => '',
             'posted_to_gl' => 1,
             'kode_kantor' => $kantor,
+            'adm_penutupan' => $adm,
             'jam' => $jam,
         ]);
 
         $conn->table('tabung')->where('no_rekening', $rek->no_rekening)->update([
             'saldo_akhir' => round((float) $rek->saldo_akhir + $nominal, 2),
-            'last_tgl_trans' => $tgl,
         ]);
 
         $rows = [
-            ['kode_perk' => $cashAccount, 'debet' => round($nominal + $adm, 2), 'kredit' => 0],
-            ['kode_perk' => $liabilityAccount, 'debet' => 0, 'kredit' => $nominal],
+            ['kode_perk' => $cashAccount, 'debet' => $totalPokok, 'kredit' => 0],
+            ['kode_perk' => $liabilityAccount, 'debet' => 0, 'kredit' => $totalPokok],
         ];
-        if ($adm > 0) {
-            $rows[] = ['kode_perk' => $admAccount, 'debet' => 0, 'kredit' => $adm];
-        }
 
         $this->journal->post($id, 'TAB', $tgl, $keterangan, $rows, $userId, $kuitansiResolved);
 
         return Tabtrans::query()->find($id);
+    }
+
+    private function postAdminFee(
+        Connection $conn,
+        Tabung $rek,
+        Nasabah $nasabah,
+        float $adm,
+        string $tgl,
+        int $userId,
+        string $jam,
+        string $kantor,
+        string $liabilityAccount,
+        string $admAccount,
+        int $commonId,
+        string $label,
+    ): void {
+        $id = IdGenerator::next();
+        $keterangan = LegacyText::cut("{$label} an: {$rek->no_rekening} {$nasabah->nama_nasabah}", 120);
+
+        $conn->table('tabtrans')->insert([
+            'tabtrans_id' => $id,
+            'common_id' => $commonId,
+            'tgl_trans' => $tgl,
+            'no_rekening' => $rek->no_rekening,
+            'kode_trans' => '205',
+            'my_kode_trans' => 200,
+            'sandi_trans' => '',
+            'pokok' => $adm,
+            'adm' => 0,
+            'kuitansi' => '',
+            'userid' => $userId,
+            'keterangan' => $keterangan,
+            'verifikasi' => $this->settings->tabVerifikasiTransaksi(),
+            'tob' => 'O',
+            'kode_perk_ob' => '',
+            'no_rekening_vs' => '',
+            'posted_to_gl' => 1,
+            'kode_kantor' => $kantor,
+            'adm_penutupan' => 0,
+            'jam' => $jam,
+        ]);
+
+        $this->journal->post($id, 'TAB', $tgl, $keterangan, [
+            ['kode_perk' => $liabilityAccount, 'debet' => $adm, 'kredit' => 0],
+            ['kode_perk' => $admAccount, 'debet' => 0, 'kredit' => $adm],
+        ], $userId, '');
     }
 
     private function accountMinimum(Tabung $rek, TabProduk $produk): float
@@ -832,37 +918,48 @@ class SavingsService
         return (float) ($produk->saldo_minimum_default ?? 0);
     }
 
-    private function cashAccount(TabProduk $produk): string
+    private function cashAccount(TabProduk $produk, ?object $integrasi): string
     {
-        $kode = trim((string) ($produk->kode_perk_kas ?? ''));
+        $kode = trim((string) ($integrasi->kode_perk_kas ?? ''))
+            ?: trim((string) ($produk->kode_perk_kas ?? ''))
+            ?: trim((string) BtmSetting::get('kas_perk_tunai', ''));
         if ($kode === '') {
-            $kode = trim((string) BtmSetting::get('kas_perk_tunai', ''));
-        }
-        if ($kode === '') {
-            throw new BtmException("Akun kas produk tabungan {$produk->kode_produk} belum disetting.");
+            throw new BtmException("Akun kas tabungan {$produk->kode_produk} belum disetting.");
         }
 
         return $kode;
     }
 
-    private function liabilityAccount(TabProduk $produk): string
+    private function liabilityAccount(TabProduk $produk, ?object $integrasi): string
     {
-        $kode = trim((string) ($produk->kode_perk_hutang_pokok ?? ''));
+        $kode = trim((string) ($integrasi->kode_perk_hutang_pokok ?? ''))
+            ?: trim((string) ($produk->kode_perk_hutang_pokok ?? ''));
         if ($kode === '') {
-            throw new BtmException("Akun hutang pokok produk tabungan {$produk->kode_produk} belum disetting.");
+            throw new BtmException("Akun hutang pokok tabungan {$produk->kode_produk} belum disetting.");
         }
 
         return $kode;
     }
 
-    private function admAccount(TabProduk $produk): string
+    private function admAccount(TabProduk $produk, ?object $integrasi): string
     {
-        $kode = trim((string) ($produk->kode_perk_pend_adm ?? ''));
+        $kode = trim((string) ($integrasi->kode_perk_pend_adm ?? ''))
+            ?: trim((string) ($produk->kode_perk_pend_adm ?? ''));
         if ($kode === '') {
-            throw new BtmException("Akun pendapatan administrasi produk tabungan {$produk->kode_produk} belum disetting.");
+            throw new BtmException("Akun pendapatan administrasi tabungan {$produk->kode_produk} belum disetting.");
         }
 
         return $kode;
+    }
+
+    private function integrationRow(Connection $conn, ?string $kodeIntegrasi): ?object
+    {
+        $kode = trim((string) $kodeIntegrasi);
+        if ($kode === '') {
+            return null;
+        }
+
+        return $conn->table('tab_integrasi')->where('kode_integrasi', $kode)->first();
     }
 
     private function validateKuitansi(?string $kuitansi): void
@@ -872,31 +969,11 @@ class SavingsService
         }
     }
 
-    private function resolveKuitansi(Connection $conn, ?string $kuitansi, int $autoId): string
+    private function sandiTrans(Connection $conn, string $kodeTrans): string
     {
-        $kuitansi = trim((string) $kuitansi);
-        if ($kuitansi === '') {
-            return 'K-'.$autoId;
-        }
+        $sandi = trim((string) $conn->table('tab_kode_trans')->where('kode_trans', $kodeTrans)->value('sandi_trans_default'));
 
-        $this->assertKuitansiAvailable($conn, $kuitansi);
-
-        return $kuitansi;
-    }
-
-    private function assertKuitansiAvailable(Connection $conn, string $kuitansi): void
-    {
-        if ($conn->table('tabtrans')->where('kuitansi', $kuitansi)->exists()) {
-            throw new BtmException("No. kuitansi {$kuitansi} sudah dipakai.");
-        }
-    }
-
-    private function sandiTrans(Connection $conn, string $kodeTrans): ?string
-    {
-        $sandi = $conn->table('tab_kode_trans')->where('kode_trans', $kodeTrans)->value('sandi_trans_default');
-        $sandi = trim((string) $sandi);
-
-        return $sandi === '' ? null : $sandi;
+        return $sandi !== '' ? $sandi : (self::SANDI_TRANS_FALLBACK[$kodeTrans] ?? '');
     }
 
     private function nextAccountNumber(Connection $conn, string $officeCode, string $productCode): string

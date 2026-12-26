@@ -216,7 +216,7 @@ class TabunganController extends Controller
 
         $this->audit->success($audit, $trx);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => "Setoran berhasil. Kuitansi {$trx->kuitansi}."]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Setoran berhasil. Kuitansi {$this->receiptNumber($trx->kuitansi, (int) $trx->tabtrans_id)}."]);
         Inertia::flash('receipt', ['modul' => 'tab', 'id' => $trx->tabtrans_id]);
 
         return redirect()->route('tabungan.show', $noRekening);
@@ -261,7 +261,7 @@ class TabunganController extends Controller
 
         $this->audit->success($audit, $trx);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => "Penarikan berhasil. Kuitansi {$trx->kuitansi}."]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Penarikan berhasil. Kuitansi {$this->receiptNumber($trx->kuitansi, (int) $trx->tabtrans_id)}."]);
         Inertia::flash('receipt', ['modul' => 'tab', 'id' => $trx->tabtrans_id]);
 
         return redirect()->route('tabungan.show', $noRekening);
@@ -317,10 +317,17 @@ class TabunganController extends Controller
 
         $this->audit->success($audit, $hasil);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => "Transfer berhasil. Kuitansi keluar {$hasil['keluar']->kuitansi}, masuk {$hasil['masuk']->kuitansi}."]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Transfer berhasil. Kuitansi keluar {$this->receiptNumber($hasil['keluar']->kuitansi, (int) $hasil['keluar']->tabtrans_id)}, masuk {$this->receiptNumber($hasil['masuk']->kuitansi, (int) $hasil['masuk']->tabtrans_id)}."]);
         Inertia::flash('receipt', ['modul' => 'tab', 'id' => $hasil['keluar']->tabtrans_id]);
 
         return redirect()->route('tabungan.show', $data['dari_rekening']);
+    }
+
+    private function receiptNumber(?string $kuitansi, int $tabtransId): string
+    {
+        $kuitansi = trim((string) $kuitansi);
+
+        return $kuitansi !== '' ? $kuitansi : 'K-'.$tabtransId;
     }
 
     /**

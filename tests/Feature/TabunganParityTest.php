@@ -68,7 +68,7 @@ class TabunganParityTest extends LegacyTestCase
         return $user;
     }
 
-    public function test_buka_rekening_mengisi_verifikasi_integrasi_dan_setoran_awal(): void
+    public function test_buka_rekening_mengisi_verifikasi_integrasi_dan_default_ibs(): void
     {
         DB::connection('legacy')->table('tab_integrasi')->insert([
             'kode_integrasi' => '100',
@@ -81,8 +81,14 @@ class TabunganParityTest extends LegacyTestCase
         $this->assertSame('06-100-000002', $rek->no_rekening);
         $this->assertSame('1', (string) $rek->verifikasi);
         $this->assertSame('100', (string) $rek->kode_integrasi);
-        $this->assertEquals(20000, (float) $rek->setoran_awal);
+        $this->assertNull($rek->setoran_awal);
         $this->assertEquals(20000, (float) $rek->saldo_akhir);
+        $this->assertSame('874', (string) $rek->kode_bi_pemilik);
+        $this->assertSame('001', (string) $rek->kode_group1);
+        $this->assertSame('001', (string) $rek->kode_group2);
+        $this->assertSame('001', (string) $rek->kode_group3);
+        $this->assertEquals(0, (float) $rek->adm_per_bln);
+        $this->assertNull($rek->userid);
     }
 
     public function test_buka_rekening_mengisi_verifikasi_manual_dari_setting(): void
@@ -110,12 +116,19 @@ class TabunganParityTest extends LegacyTestCase
         $this->assertSame(1, DB::connection('legacy')->table('tabung')->count());
     }
 
-    public function test_jurnal_setoran_memakai_akun_kas_produk(): void
+    public function test_jurnal_setoran_memakai_akun_kas_integrasi(): void
     {
         $this->addCashAccount('1010102');
-        DB::connection('legacy')->table('tab_produk')
-            ->where('kode_produk', '100')
-            ->update(['kode_perk_kas' => '1010102']);
+        DB::connection('legacy')->table('tab_integrasi')->insert([
+            'kode_integrasi' => '100',
+            'deskripsi_integrasi' => 'MUDHARABAH',
+            'kode_perk_hutang_pokok' => '20101',
+            'kode_perk_kas' => '1010102',
+            'kode_perk_pend_adm' => '40108',
+        ]);
+        DB::connection('legacy')->table('tabung')
+            ->where('no_rekening', self::REK)
+            ->update(['kode_integrasi' => '100']);
 
         $trx = $this->serviceWithSettings()->depositCash(self::REK, 50000, self::TGL, 20025);
         $master = DB::connection('legacy')->table('transaksi_master')
@@ -161,50 +174,99 @@ class TabunganParityTest extends LegacyTestCase
         $this->assertSame('KW-2026-001', $row->kuitansi);
         $this->assertSame('KW-2026-001', $master->no_bukti);
 
-        try {
-            $service->depositCash(self::REK, 10000, self::TGL, 20025, '10:01:00', 0, 'KW-2026-001');
-            $this->fail('Seharusnya melempar BtmException untuk kuitansi ganda');
-        } catch (BtmException $e) {
-            $this->assertStringContainsString('sudah dipakai', $e->getMessage());
-        }
+        // IBS mengizinkan nomor kuitansi yang sama (mis. catatan "BALANCE" berulang).
+        $second = $service->depositCash(self::REK, 10000, self::TGL, 20025, '10:01:00', 0, 'KW-2026-001');
+        $rowSecond = DB::connection('legacy')->table('tabtrans')->where('tabtrans_id', $second->tabtrans_id)->first();
+        $this->assertSame('KW-2026-001', $rowSecond->kuitansi);
+        $this->assertSame(2, DB::connection('legacy')->table('tabtrans')->count());
+    }
 
-        $this->assertSame(1, DB::connection('legacy')->table('tabtrans')->count());
+    public function test_kuitansi_kosong_disimpan_kosong_bukan_dibuat_otomatis(): void
+    {
+        $service = $this->serviceWithSettings();
+        $trx = $service->depositCash(self::REK, 50000, self::TGL, 20025);
+
+        $row = DB::connection('legacy')->table('tabtrans')->where('tabtrans_id', $trx->tabtrans_id)->first();
+        $master = DB::connection('legacy')->table('transaksi_master')
+            ->where('trans_id_source', $trx->tabtrans_id)->first();
+
+        $this->assertSame('', $row->kuitansi);
+        $this->assertSame('', $master->no_bukti);
     }
 
     public function test_biaya_administrasi_setoran_dan_penarikan_terjurnal(): void
     {
-        $this->setAdmAccount('40108');
+        DB::connection('legacy')->table('tab_integrasi')->insert([
+            'kode_integrasi' => '100',
+            'deskripsi_integrasi' => 'MUDHARABAH',
+            'kode_perk_hutang_pokok' => '20101',
+            'kode_perk_kas' => '1010101',
+            'kode_perk_pend_adm' => '40108',
+        ]);
+        DB::connection('legacy')->table('tabung')
+            ->where('no_rekening', self::REK)
+            ->update(['kode_integrasi' => '100']);
         $service = $this->serviceWithSettings();
 
         $setoran = $service->depositCash(self::REK, 50000, self::TGL, 20025, '10:00:00', 5000);
         $row = DB::connection('legacy')->table('tabtrans')->where('tabtrans_id', $setoran->tabtrans_id)->first();
-        $this->assertEquals(5000, (float) $row->adm);
+        $this->assertSame('100', $row->kode_trans);
+        $this->assertEquals(55000, (float) $row->pokok);
+        $this->assertEquals(0, (float) $row->adm);
+        $this->assertEquals(5000, (float) $row->adm_penutupan);
         $this->assertEquals(150000, (float) Tabung::find(self::REK)->saldo_akhir);
+
+        $admin = DB::connection('legacy')->table('tabtrans')->where('kode_trans', '205')->first();
+        $this->assertNotNull($admin);
+        $this->assertSame('200', (string) $admin->my_kode_trans);
+        $this->assertEquals(5000, (float) $admin->pokok);
+        $this->assertEquals(0, (float) $admin->adm);
+        $this->assertSame('O', $admin->tob);
+        $this->assertSame('', $admin->sandi_trans);
+        $this->assertSame((int) $row->common_id, (int) $admin->common_id);
+        $this->assertSame('Adm Setoran Tabungan Tunai an: 06-100-000001 NASABAH UJI', $admin->keterangan);
+
+        $adminMaster = DB::connection('legacy')->table('transaksi_master')
+            ->where('trans_id_source', $admin->tabtrans_id)->first();
+        $adminDetails = DB::connection('legacy')->table('transaksi_detail')
+            ->where('master_id', $adminMaster->trans_id)->orderBy('trans_id')->get();
+        $this->assertSame(['20101', '40108'], $adminDetails->pluck('kode_perk')->all());
+        $this->assertEquals(5000, (float) $adminDetails[0]->debet);
+        $this->assertEquals(5000, (float) $adminDetails[1]->kredit);
 
         $master = DB::connection('legacy')->table('transaksi_master')
             ->where('trans_id_source', $setoran->tabtrans_id)->first();
         $details = DB::connection('legacy')->table('transaksi_detail')
             ->where('master_id', $master->trans_id)->orderBy('trans_id')->get();
-        $this->assertSame(['1010101', '20101', '40108'], $details->pluck('kode_perk')->all());
+        $this->assertSame(['1010101', '20101'], $details->pluck('kode_perk')->all());
         $this->assertEquals(55000, (float) $details[0]->debet);
-        $this->assertEquals(50000, (float) $details[1]->kredit);
-        $this->assertEquals(5000, (float) $details[2]->kredit);
+        $this->assertEquals(55000, (float) $details[1]->kredit);
         $this->assertEquals(55000, (float) Perkiraan::find('1010101')->saldo_akhir);
         $this->assertEquals(5000, (float) Perkiraan::find('40108')->saldo_akhir);
 
         $penarikan = $service->withdrawCash(self::REK, 40000, self::TGL, 20025, '10:05:00', 2000);
         $rowTarik = DB::connection('legacy')->table('tabtrans')->where('tabtrans_id', $penarikan->tabtrans_id)->first();
-        $this->assertEquals(2000, (float) $rowTarik->adm);
+        $this->assertSame('200', $rowTarik->kode_trans);
+        $this->assertEquals(40000, (float) $rowTarik->pokok);
+        $this->assertEquals(0, (float) $rowTarik->adm);
+        $this->assertEquals(2000, (float) $rowTarik->adm_penutupan);
         $this->assertEquals(108000, (float) Tabung::find(self::REK)->saldo_akhir);
+
+        $adminTarik = DB::connection('legacy')->table('tabtrans')
+            ->where('kode_trans', '205')->where('tabtrans_id', '<>', $admin->tabtrans_id)->first();
+        $this->assertNotNull($adminTarik);
+        $this->assertEquals(2000, (float) $adminTarik->pokok);
+        $this->assertSame((int) $rowTarik->common_id, (int) $adminTarik->common_id);
 
         $masterTarik = DB::connection('legacy')->table('transaksi_master')
             ->where('trans_id_source', $penarikan->tabtrans_id)->first();
         $detailTarik = DB::connection('legacy')->table('transaksi_detail')
             ->where('master_id', $masterTarik->trans_id)->orderBy('trans_id')->get();
-        $this->assertSame(['20101', '1010101', '40108'], $detailTarik->pluck('kode_perk')->all());
-        $this->assertEquals(42000, (float) $detailTarik[0]->debet);
+        $this->assertSame(['20101', '1010101'], $detailTarik->pluck('kode_perk')->all());
+        $this->assertEquals(40000, (float) $detailTarik[0]->debet);
         $this->assertEquals(40000, (float) $detailTarik[1]->kredit);
-        $this->assertEquals(2000, (float) $detailTarik[2]->kredit);
+
+        $this->assertEquals(7000, (float) Perkiraan::find('40108')->saldo_akhir);
     }
 
     public function test_transfer_dengan_administrasi_memotong_sumber_dan_menjurnal_pendapatan(): void
@@ -275,6 +337,29 @@ class TabunganParityTest extends LegacyTestCase
         $rek = $this->serviceWithSettings()->open('000001', 0, self::TGL, 20025, '100');
 
         $this->assertSame('06-100-00002', $rek->no_rekening);
+    }
+
+    public function test_parameter_ibs_dibaca_dari_kolom_keyvalue1(): void
+    {
+        $settings = new IbsSettings;
+
+        $this->assertFalse($settings->tabBackdateAllowed());
+        $this->assertSame('06-XXX-[999999]', $settings->templateForBranch('06'));
+    }
+
+    public function test_backdate_ditolak_saat_parameter_ibs_tidak(): void
+    {
+        $service = $this->serviceWithSettings(['TAB_TRANSAKSI_BACK_DATE' => 'TIDAK']);
+        $kemarin = date('Y-m-d', strtotime('-1 day'));
+
+        try {
+            $service->depositCash(self::REK, 10000, $kemarin, 20025);
+            $this->fail('Seharusnya ditolak karena backdate tidak diizinkan');
+        } catch (BtmException $e) {
+            $this->assertStringContainsString('backdate', $e->getMessage());
+        }
+
+        $this->assertSame(0, DB::connection('legacy')->table('tabtrans')->count());
     }
 
     public function test_user_tanpa_legacy_user_id_ditolak(): void

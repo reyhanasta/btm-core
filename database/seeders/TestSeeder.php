@@ -16,13 +16,21 @@ class TestSeeder extends Seeder
         $legacy = DB::connection('legacy');
 
         // Legacy test DB minimal belum menyertakan tabel konfigurasi integrasi.
+        $legacy->unprepared('DROP TABLE IF EXISTS `tab_integrasi`');
         $legacy->unprepared(
-            'CREATE TABLE IF NOT EXISTS `tab_integrasi` (
+            'CREATE TABLE `tab_integrasi` (
                 `KODE_INTEGRASI` char(3) NOT NULL,
-                `DESKRIPSI_INTEGRASI` char(40) DEFAULT NULL
+                `DESKRIPSI_INTEGRASI` char(40) DEFAULT NULL,
+                `SUKU_BUNGA_DEFAULT` decimal(5,2) DEFAULT NULL,
+                `PPH_DEFAULT` decimal(5,2) DEFAULT NULL,
+                `KODE_PERK_HUTANG_POKOK` char(20) DEFAULT NULL,
+                `KODE_PERK_KAS` char(20) DEFAULT NULL,
+                `KODE_PERK_PEND_ADM` char(20) DEFAULT NULL,
+                `SETORAN_MINIMUM_DEFAULT` decimal(18,2) DEFAULT NULL,
+                `SALDO_MINIMUM_DEFAULT` decimal(18,2) DEFAULT NULL,
+                `KODE_KANTOR` char(4) DEFAULT NULL
             ) ENGINE=MyISAM DEFAULT CHARSET=latin1'
         );
-        $legacy->table('tab_integrasi')->delete();
 
         // --- COA minimal (beserta akun induk) ---
         $coa = [
@@ -111,6 +119,11 @@ class TestSeeder extends Seeder
             'setoran_minimum' => 10000,
             'status' => 1,
             'kode_kantor' => '06',
+            'kode_bi_pemilik' => '874',
+            'kode_group1' => '001',
+            'kode_group2' => '001',
+            'kode_group3' => '001',
+            'adm_per_bln' => 0,
             'userid' => 1,
         ]);
 
