@@ -1,5 +1,5 @@
-import { Head, Link, usePage } from "@inertiajs/react";
-import { useState } from "react";
+import { Head, Link, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 import {
     AlertCircle,
     ArrowLeft,
@@ -24,11 +24,11 @@ import {
     User,
     Users,
     Wallet,
-} from "lucide-react";
-import { FormError, btnPrimary, btnSecondary } from "@/components/btm";
-import { rupiah, tanggal } from "@/lib/btm";
-import { cn } from "@/lib/utils";
-import { toast } from "sonner";
+} from 'lucide-react';
+import { FormError, btnPrimary, btnSecondary } from '@/components/btm';
+import { rupiah, tanggal } from '@/lib/btm';
+import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
 
 type Spp = {
     id: number;
@@ -73,8 +73,8 @@ function InfoRow({
             </span>
             <span
                 className={cn(
-                    "text-sm font-semibold",
-                    isMono && "font-mono tracking-tight",
+                    'text-sm font-semibold',
+                    isMono && 'font-mono tracking-tight',
                 )}
             >
                 {value}
@@ -98,31 +98,31 @@ function CurrencyRow({
     return (
         <div
             className={cn(
-                "flex items-center justify-between py-2.5",
+                'flex items-center justify-between py-2.5',
                 isHighlight &&
-                "mt-2 rounded-lg border border-primary/30 bg-primary/10 px-3.5",
+                    'mt-2 rounded-lg border border-primary/30 bg-primary/10 px-3.5',
             )}
         >
             <span
                 className={cn(
-                    "text-sm",
+                    'text-sm',
                     isHighlight
-                        ? "font-semibold text-primary"
+                        ? 'font-semibold text-primary'
                         : isBold
-                            ? "font-semibold"
-                            : "text-muted-foreground",
+                          ? 'font-semibold'
+                          : 'text-muted-foreground',
                 )}
             >
                 {label}
             </span>
             <span
                 className={cn(
-                    "text-right text-sm tabular-nums",
+                    'text-right text-sm tabular-nums',
                     isHighlight
-                        ? "text-base font-bold text-primary"
+                        ? 'text-base font-bold text-primary'
                         : isBold
-                            ? "font-bold"
-                            : "font-medium",
+                          ? 'font-bold'
+                          : 'font-medium',
                 )}
             >
                 {value}
@@ -169,27 +169,27 @@ function KpiCard({
     return (
         <div
             className={cn(
-                "flex flex-col justify-between gap-2 rounded-xl border p-4",
+                'flex flex-col justify-between gap-2 rounded-xl border p-4',
                 isFeatured
-                    ? "border-primary/30 bg-primary/10"
-                    : "bg-card shadow-sm",
+                    ? 'border-primary/30 bg-primary/10'
+                    : 'bg-card shadow-sm',
             )}
         >
             <div className="flex items-center justify-between">
                 <span
                     className={cn(
-                        "text-xs font-medium",
-                        isFeatured && "font-semibold text-primary",
+                        'text-xs font-medium',
+                        isFeatured && 'font-semibold text-primary',
                     )}
                 >
                     {label}
                 </span>
-                <Icon className={cn("h-4 w-4", isFeatured && "text-primary")} />
+                <Icon className={cn('h-4 w-4', isFeatured && 'text-primary')} />
             </div>
             <div
                 className={cn(
-                    "text-xl font-bold tracking-tight tabular-nums",
-                    isFeatured ? "text-primary" : isMono && "font-mono",
+                    'text-xl font-bold tracking-tight tabular-nums',
+                    isFeatured ? 'text-primary' : isMono && 'font-mono',
                 )}
             >
                 {value}
@@ -226,10 +226,10 @@ export default function SppShow({ spp }: { spp: Spp }) {
             .writeText(String(spp.ktp_pihak_1))
             .then(() => {
                 setCopiedKtp(true);
-                toast.success("No KTP berhasil disalin ke clipboard.");
+                toast.success('No KTP berhasil disalin ke clipboard.');
                 window.setTimeout(() => setCopiedKtp(false), 2000);
             })
-            .catch(() => toast.error("Gagal menyalin No KTP."));
+            .catch(() => toast.error('Gagal menyalin No KTP.'));
     };
 
     return (
@@ -242,6 +242,17 @@ export default function SppShow({ spp }: { spp: Spp }) {
                 <header className="mb-6 flex flex-col justify-between gap-4 border-b pb-6 md:flex-row md:items-center">
                     <div className="flex flex-col gap-2">
                         <div className="flex flex-wrap items-center gap-3">
+                            <Link
+                                href="/spp"
+                                title="Kembali"
+                                aria-label="Kembali"
+                                className={cn(
+                                    btnSecondary,
+                                    'w-9 shrink-0 px-0',
+                                )}
+                            >
+                                <ArrowLeft className="h-4 w-4" />
+                            </Link>
                             <h1 className="text-2xl font-bold tracking-tight">
                                 SPP {spp.no_akad}
                             </h1>
@@ -257,7 +268,7 @@ export default function SppShow({ spp }: { spp: Spp }) {
                             <span className="hidden sm:inline">•</span>
                             <span className="flex items-center gap-1.5">
                                 <Calendar className="h-3.5 w-3.5" />
-                                Pencairan:{" "}
+                                Pencairan:{' '}
                                 <span className="font-medium text-foreground">
                                     {tanggalPencairan}
                                 </span>
@@ -266,15 +277,11 @@ export default function SppShow({ spp }: { spp: Spp }) {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                        <Link href="/spp" className={cn(btnSecondary, "gap-2")}>
-                            <ArrowLeft className="h-4 w-4" />
-                            <span>Kembali</span>
-                        </Link>
                         <Link
                             href={`/spp/${spp.id}/akad/pdf`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className={cn(btnSecondary, "gap-2")}
+                            className={cn(btnSecondary, 'gap-2')}
                         >
                             <Printer className="h-4 w-4" />
                             <span>Cetak Akad</span>
@@ -283,7 +290,7 @@ export default function SppShow({ spp }: { spp: Spp }) {
                             href={`/spp/${spp.id}/pdf`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className={cn(btnSecondary, "gap-2")}
+                            className={cn(btnSecondary, 'gap-2')}
                         >
                             <FileDown className="h-4 w-4" />
                             <span>Cetak SPP</span>
@@ -292,7 +299,7 @@ export default function SppShow({ spp }: { spp: Spp }) {
                             href={`/spp/${spp.id}/berkas/pdf`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className={cn(btnPrimary, "gap-2")}
+                            className={cn(btnPrimary, 'gap-2')}
                         >
                             <Files className="h-4 w-4" />
                             <span>Cetak Akad & SPP</span>
@@ -392,17 +399,17 @@ export default function SppShow({ spp }: { spp: Spp }) {
                                 />
                                 <InfoRow
                                     label="Jaminan"
-                                    value={spp.jaminan || "—"}
+                                    value={spp.jaminan || '—'}
                                     icon={Shield}
                                 />
                                 <InfoRow
                                     label="Jenis Usaha"
-                                    value={spp.usaha || "—"}
+                                    value={spp.usaha || '—'}
                                     icon={Briefcase}
                                 />
                                 <InfoRow
                                     label="Produk (Barang Dagangan)"
-                                    value={spp.product || "—"}
+                                    value={spp.product || '—'}
                                     icon={Package}
                                 />
                             </div>
@@ -412,15 +419,15 @@ export default function SppShow({ spp }: { spp: Spp }) {
                             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
                                 {[
                                     {
-                                        role: "Nama Pihak 2",
+                                        role: 'Nama Pihak 2',
                                         name: spp.nama_pihak_2,
                                     },
                                     {
-                                        role: "Nama Pihak 3",
+                                        role: 'Nama Pihak 3',
                                         name: spp.nama_pihak_3,
                                     },
                                     {
-                                        role: "Nama Pihak 4",
+                                        role: 'Nama Pihak 4',
                                         name: spp.nama_pihak_4,
                                     },
                                 ].map((party) => (
@@ -432,7 +439,7 @@ export default function SppShow({ spp }: { spp: Spp }) {
                                             {party.role}
                                         </span>
                                         <span className="truncate text-sm font-semibold">
-                                            {party.name || "—"}
+                                            {party.name || '—'}
                                         </span>
                                     </div>
                                 ))}
