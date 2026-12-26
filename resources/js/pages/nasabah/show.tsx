@@ -27,6 +27,10 @@ export default function NasabahShow({ nasabah }: { nasabah: Nasabah }) {
     const user = useAuthUser();
     const canManageNasabah =
         user?.permissions?.includes('nasabah.manage') ?? false;
+    const canTransactTabungan =
+        user?.permissions?.includes('tabungan.transact') ?? false;
+    const canTransactKredit =
+        user?.permissions?.includes('kredit.transact') ?? false;
 
     return (
         <>
@@ -47,18 +51,22 @@ export default function NasabahShow({ nasabah }: { nasabah: Nasabah }) {
                                     Edit
                                 </Link>
                             )}
-                            <Link
-                                href={`/tabungan/create?nasabah_id=${nasabah.nasabah_id}`}
-                                className={btnPrimary}
-                            >
-                                Buka Tabungan
-                            </Link>
-                            <Link
-                                href={`/kredit/create?nasabah_id=${nasabah.nasabah_id}`}
-                                className={btnSecondary}
-                            >
-                                Realisasi Kredit
-                            </Link>
+                            {canTransactTabungan && (
+                                <Link
+                                    href={`/tabungan/create?nasabah_id=${nasabah.nasabah_id}`}
+                                    className={btnPrimary}
+                                >
+                                    Buka Tabungan
+                                </Link>
+                            )}
+                            {canTransactKredit && (
+                                <Link
+                                    href={`/kredit/create?nasabah_id=${nasabah.nasabah_id}`}
+                                    className={btnSecondary}
+                                >
+                                    Realisasi Kredit
+                                </Link>
+                            )}
                         </div>
                     }
                 />

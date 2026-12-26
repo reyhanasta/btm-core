@@ -6,6 +6,7 @@ use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Testing\TestResponse;
 use Inertia\Support\SessionKey;
 use Laravel\Fortify\Features;
+use PHPUnit\Framework\Assert;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -14,10 +15,13 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
 
         TestResponse::macro('assertToast', function (string $type, string $message) {
-            return $this->assertSessionHas(
-                SessionKey::FLASH_DATA,
-                ['toast' => ['type' => $type, 'message' => $message]],
-            );
+            $flash = $this->session()->get(SessionKey::FLASH_DATA);
+
+            Assert::assertIsArray($flash);
+            Assert::assertSame($type, $flash['toast']['type'] ?? null);
+            Assert::assertSame($message, $flash['toast']['message'] ?? null);
+
+            return $this;
         });
     }
 

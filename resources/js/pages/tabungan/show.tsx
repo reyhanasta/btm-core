@@ -6,7 +6,6 @@ import {
     ArrowLeft,
     ArrowLeftRight,
     ArrowUpRight,
-    Calendar,
     Check,
     Copy,
     ExternalLink,
@@ -46,6 +45,7 @@ type Tabung = {
     kode_produk: string;
     suku_bunga: string | number;
     saldo_akhir: string | number;
+    minimum?: string | number | null;
     status: number;
     tgl_register: string | null;
     last_tgl_trans: string | null;
@@ -113,6 +113,14 @@ function formatCompactRupiah(value: number): string {
     return 'Rp ' + value.toLocaleString('id-ID');
 }
 
+function newRequestId(): string {
+    if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
+        return crypto.randomUUID();
+    }
+
+    return `req-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 function getJenisTransaksi(kode: string): {
     icon: LucideIcon;
     className: string;
@@ -153,6 +161,7 @@ export default function TabunganShow({
     produk,
     total_debit,
     total_kredit,
+    filters,
 }: {
     tabung: Tabung;
     mutasi: Paginated<Mutasi>;
@@ -163,18 +172,33 @@ export default function TabunganShow({
     } | null;
     total_debit: string | number;
     total_kredit: string | number;
+    filters?: { dari: string | null; sampai: string | null };
 }) {
     const user = useAuthUser();
     const canTransact =
         user?.permissions?.includes('tabungan.transact') ?? false;
     const aktif = Number(tabung.status) === 1;
 
-    const setor = useForm({ nominal: '' });
-    const tarik = useForm({ nominal: '' });
+    const setor = useForm({
+        nominal: '',
+        adm: '',
+        kuitansi: '',
+        request_id: newRequestId(),
+    });
+    const tarik = useForm({
+        nominal: '',
+        adm: '',
+        kuitansi: '',
+        request_id: newRequestId(),
+    });
     const transfer = useForm({
         dari_rekening: tabung.no_rekening,
         ke_rekening: '',
         nominal: '',
+        adm: '',
+        kuitansi_keluar: '',
+        kuitansi_masuk: '',
+        request_id: newRequestId(),
     });
 
     const setorError = (setor.errors as Record<string, string>).btm;
@@ -224,7 +248,9 @@ export default function TabunganShow({
     const koranValid = !(koranAwal && koranAkhir && koranAwal > koranAkhir);
 
     const saldoAkhir = Number(tabung.saldo_akhir ?? 0);
-    const saldoMinimum = Number(produk?.saldo_minimum_default ?? 0);
+    const saldoMinimum = Number(
+        tabung.minimum ?? produk?.saldo_minimum_default ?? 0,
+    );
     const saldoTersedia = Math.max(0, saldoAkhir - saldoMinimum);
     const minBalanceRatio =
         saldoMinimum > 0
@@ -234,12 +260,15 @@ export default function TabunganShow({
     const bagiHasil = `${Number(tabung.suku_bunga ?? 0).toFixed(2)}%`;
 
     const tarikNominal = Number(tarik.data.nominal);
+    const tarikAdm = Number(tarik.data.adm) || 0;
     const tarikBelowMin =
-        tarikNominal > 0 && saldoAkhir - tarikNominal < saldoMinimum - 0.001;
+        tarikNominal > 0 &&
+        saldoAkhir - (tarikNominal + tarikAdm) < saldoMinimum - 0.001;
     const transferNominal = Number(transfer.data.nominal);
+    const transferAdm = Number(transfer.data.adm) || 0;
     const transferBelowMin =
         transferNominal > 0 &&
-        saldoAkhir - transferNominal < saldoMinimum - 0.001;
+        saldoAkhir - (transferNominal + transferAdm) < saldoMinimum - 0.001;
 
     useEffect(() => {
         const query = destinationSearch.trim();
@@ -575,12 +604,32 @@ export default function TabunganShow({
                                 <form
                                     onSubmit={(e) => {
                                         e.preventDefault();
+                                        const nominal =
+                                            Number(setor.data.nominal) || 0;
+                                        const adm = Number(setor.data.adm) || 0;
+
+                                        if (
+                                            !window.confirm(
+                                                `Konfirmasi setoran ${rupiah(nominal)}${adm > 0 ? ` + administrasi ${rupiah(adm)}` : ''} ke rekening ${tabung.no_rekening}?`,
+                                            )
+                                        ) {
+                                            return;
+                                        }
+
                                         setor.post(
                                             `/tabungan/${tabung.no_rekening}/setoran`,
                                             {
                                                 preserveScroll: true,
                                                 onSuccess: () => {
-                                                    setor.reset('nominal');
+                                                    setor.reset(
+                                                        'nominal',
+                                                        'adm',
+                                                        'kuitansi',
+                                                    );
+                                                    setor.setData(
+                                                        'request_id',
+                                                        newRequestId(),
+                                                    );
                                                     setTransaksiOpen(null);
                                                 },
                                             },
@@ -609,6 +658,45 @@ export default function TabunganShow({
                                             required
                                         />
                                     </Field>
+                                    <div className="grid gap-3 sm:grid-cols-2">
+                                        <Field
+                                            label="Biaya administrasi (opsional)"
+                                            error={setor.errors.adm}
+                                        >
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                step="0.01"
+                                                value={setor.data.adm}
+                                                onChange={(e) =>
+                                                    setor.setData(
+                                                        'adm',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                placeholder="0"
+                                                className={fieldInputClass}
+                                            />
+                                        </Field>
+                                        <Field
+                                            label="No. kuitansi (opsional)"
+                                            error={setor.errors.kuitansi}
+                                        >
+                                            <input
+                                                type="text"
+                                                maxLength={20}
+                                                value={setor.data.kuitansi}
+                                                onChange={(e) =>
+                                                    setor.setData(
+                                                        'kuitansi',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                placeholder="Otomatis jika kosong"
+                                                className={inputClass}
+                                            />
+                                        </Field>
+                                    </div>
                                     <div className="flex flex-wrap gap-1.5">
                                         {[10000, 50000, 100000].map((value) => (
                                             <button
@@ -674,12 +762,32 @@ export default function TabunganShow({
                                 <form
                                     onSubmit={(e) => {
                                         e.preventDefault();
+                                        const nominal =
+                                            Number(tarik.data.nominal) || 0;
+                                        const adm = Number(tarik.data.adm) || 0;
+
+                                        if (
+                                            !window.confirm(
+                                                `Konfirmasi penarikan ${rupiah(nominal)}${adm > 0 ? ` (admin ${rupiah(adm)})` : ''} dari rekening ${tabung.no_rekening}? Total saldo berkurang ${rupiah(nominal + adm)}.`,
+                                            )
+                                        ) {
+                                            return;
+                                        }
+
                                         tarik.post(
                                             `/tabungan/${tabung.no_rekening}/tarikan`,
                                             {
                                                 preserveScroll: true,
                                                 onSuccess: () => {
-                                                    tarik.reset('nominal');
+                                                    tarik.reset(
+                                                        'nominal',
+                                                        'adm',
+                                                        'kuitansi',
+                                                    );
+                                                    tarik.setData(
+                                                        'request_id',
+                                                        newRequestId(),
+                                                    );
                                                     setTransaksiOpen(null);
                                                 },
                                             },
@@ -708,6 +816,45 @@ export default function TabunganShow({
                                             required
                                         />
                                     </Field>
+                                    <div className="grid gap-3 sm:grid-cols-2">
+                                        <Field
+                                            label="Biaya administrasi (opsional)"
+                                            error={tarik.errors.adm}
+                                        >
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                step="0.01"
+                                                value={tarik.data.adm}
+                                                onChange={(e) =>
+                                                    tarik.setData(
+                                                        'adm',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                placeholder="0"
+                                                className={fieldInputClass}
+                                            />
+                                        </Field>
+                                        <Field
+                                            label="No. kuitansi (opsional)"
+                                            error={tarik.errors.kuitansi}
+                                        >
+                                            <input
+                                                type="text"
+                                                maxLength={20}
+                                                value={tarik.data.kuitansi}
+                                                onChange={(e) =>
+                                                    tarik.setData(
+                                                        'kuitansi',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                placeholder="Otomatis jika kosong"
+                                                className={inputClass}
+                                            />
+                                        </Field>
+                                    </div>
                                     <div className="flex flex-wrap gap-1.5">
                                         {[10000, 50000].map((value) => (
                                             <button
@@ -797,12 +944,32 @@ export default function TabunganShow({
                                 <form
                                     onSubmit={(e) => {
                                         e.preventDefault();
+                                        const nominal =
+                                            Number(transfer.data.nominal) || 0;
+                                        const adm =
+                                            Number(transfer.data.adm) || 0;
+
+                                        if (
+                                            !window.confirm(
+                                                `Konfirmasi transfer ${rupiah(nominal)} dari ${tabung.no_rekening} ke ${transfer.data.ke_rekening}${adm > 0 ? ` (admin ${rupiah(adm)})` : ''}?`,
+                                            )
+                                        ) {
+                                            return;
+                                        }
+
                                         transfer.post('/tabungan/transfer', {
                                             preserveScroll: true,
                                             onSuccess: () => {
                                                 transfer.reset(
                                                     'ke_rekening',
                                                     'nominal',
+                                                    'adm',
+                                                    'kuitansi_keluar',
+                                                    'kuitansi_masuk',
+                                                );
+                                                transfer.setData(
+                                                    'request_id',
+                                                    newRequestId(),
                                                 );
                                                 setDestinationSelected(null);
                                                 setDestinationInput('');
@@ -986,6 +1153,72 @@ export default function TabunganShow({
                                             required
                                         />
                                     </Field>
+                                    <div className="grid gap-3 sm:grid-cols-2">
+                                        <Field
+                                            label="Biaya administrasi (opsional)"
+                                            error={transfer.errors.adm}
+                                        >
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                step="0.01"
+                                                value={transfer.data.adm}
+                                                onChange={(e) =>
+                                                    transfer.setData(
+                                                        'adm',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                placeholder="0"
+                                                className={fieldInputClass}
+                                            />
+                                        </Field>
+                                        <Field
+                                            label="No. kuitansi keluar (opsional)"
+                                            error={
+                                                transfer.errors.kuitansi_keluar
+                                            }
+                                        >
+                                            <input
+                                                type="text"
+                                                maxLength={20}
+                                                value={
+                                                    transfer.data
+                                                        .kuitansi_keluar
+                                                }
+                                                onChange={(e) =>
+                                                    transfer.setData(
+                                                        'kuitansi_keluar',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                placeholder="Otomatis jika kosong"
+                                                className={inputClass}
+                                            />
+                                        </Field>
+                                        <Field
+                                            label="No. kuitansi masuk (opsional)"
+                                            error={
+                                                transfer.errors.kuitansi_masuk
+                                            }
+                                        >
+                                            <input
+                                                type="text"
+                                                maxLength={20}
+                                                value={
+                                                    transfer.data.kuitansi_masuk
+                                                }
+                                                onChange={(e) =>
+                                                    transfer.setData(
+                                                        'kuitansi_masuk',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                placeholder="Otomatis jika kosong"
+                                                className={inputClass}
+                                            />
+                                        </Field>
+                                    </div>
                                     {transferBelowMin && (
                                         <div
                                             role="alert"
@@ -1038,8 +1271,36 @@ export default function TabunganShow({
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2.5">
+                            <form
+                                method="get"
+                                action={`/tabungan/${tabung.no_rekening}`}
+                                className="flex items-center gap-2 rounded-lg border bg-background px-2.5 py-1 shadow-xs"
+                            >
+                                <input
+                                    type="date"
+                                    name="dari"
+                                    aria-label="Filter mutasi dari"
+                                    defaultValue={filters?.dari ?? ''}
+                                    className="min-w-0 bg-transparent text-xs text-foreground outline-none dark:[color-scheme:dark]"
+                                />
+                                <span className="text-xs text-muted-foreground">
+                                    —
+                                </span>
+                                <input
+                                    type="date"
+                                    name="sampai"
+                                    aria-label="Filter mutasi sampai"
+                                    defaultValue={filters?.sampai ?? ''}
+                                    className="min-w-0 bg-transparent text-xs text-foreground outline-none dark:[color-scheme:dark]"
+                                />
+                                <button
+                                    type="submit"
+                                    className="rounded-md border px-2 py-0.5 text-xs font-medium text-foreground transition-colors hover:bg-accent"
+                                >
+                                    Filter
+                                </button>
+                            </form>
                             <div className="flex items-center gap-2 rounded-lg border bg-background px-2.5 py-1 shadow-xs">
-                                <Calendar className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                                 <input
                                     type="date"
                                     aria-label="Dari"

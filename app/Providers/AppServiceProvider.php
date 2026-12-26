@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Legacy\IbsSettings;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
@@ -17,7 +18,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(IbsSettings::class, fn () => new IbsSettings);
     }
 
     /**

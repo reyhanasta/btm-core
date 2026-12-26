@@ -35,6 +35,10 @@ class BtmSeeder extends Seeder
             BtmSetting::query()->updateOrCreate(['name' => $name], ['value' => $value]);
         }
 
+        if (app()->isProduction()) {
+            return;
+        }
+
         // --- User dev (password: "password") ---
         // legacy_user_id = USERID di sistem lama: ADMIN=1, DEWI(teller)=20025, RITA(akuntansi)=-3070
         $users = [

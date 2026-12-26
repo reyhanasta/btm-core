@@ -6,18 +6,21 @@ use App\Exceptions\BtmException;
 use App\Services\LedgerService;
 use App\Services\SavingsService;
 use App\Services\SavingsStatementPdf;
+use App\Services\TabunganAuditService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class TabunganController extends Controller
 {
     public function __construct(
         private readonly SavingsService $service,
         private readonly LedgerService $ledger,
+        private readonly TabunganAuditService $audit,
     ) {}
 
     public function index(Request $request): Response
@@ -73,29 +76,68 @@ class TabunganController extends Controller
         $data = $request->validate([
             'nasabah_id' => ['required', 'string', 'max:10'],
             'kode_produk' => ['nullable', 'string', 'max:5'],
+            'kode_integrasi' => ['nullable', 'string', 'max:3'],
             'setoran_awal' => ['nullable', 'numeric', 'min:0'],
+            'adm' => ['nullable', 'numeric', 'min:0'],
+            'kuitansi' => ['nullable', 'string', 'max:20'],
+            'request_id' => ['nullable', 'string', 'max:64'],
         ]);
+
+        $userId = $this->legacyUserId();
+
+        try {
+            $audit = $this->audit->start('tabungan.buka', $data, $userId);
+        } catch (BtmException $e) {
+            return back()->withErrors(['btm' => $e->getMessage()])->withInput();
+        }
 
         try {
             $rek = $this->service->open(
                 $data['nasabah_id'],
                 (float) ($data['setoran_awal'] ?? 0),
                 date('Y-m-d'),
-                $this->legacyUserId(),
+                $userId,
                 $data['kode_produk'] ?? null,
+                null,
+                $data['kode_integrasi'] ?? null,
+                (float) ($data['adm'] ?? 0),
+                $data['kuitansi'] ?? null,
             );
         } catch (BtmException $e) {
+            $this->audit->fail($audit, $e);
+
             return back()->withErrors(['btm' => $e->getMessage()])->withInput();
+        } catch (Throwable $e) {
+            $this->audit->fail($audit, $e);
+
+            throw $e;
         }
+
+        $this->audit->success($audit, $rek);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Rekening tabungan {$rek->no_rekening} berhasil dibuka."]);
 
         return redirect()->route('tabungan.show', $rek->no_rekening);
     }
 
-    public function show(string $noRekening): Response
+    public function show(Request $request, string $noRekening): Response|RedirectResponse
     {
-        return Inertia::render('tabungan/show', $this->service->detail($noRekening));
+        $request->validate([
+            'dari' => ['nullable', 'date'],
+            'sampai' => ['nullable', 'date'],
+        ]);
+
+        try {
+            $data = $this->service->detail(
+                $noRekening,
+                (string) $request->query('dari', ''),
+                (string) $request->query('sampai', ''),
+            );
+        } catch (BtmException $e) {
+            return back()->withErrors(['btm' => $e->getMessage()]);
+        }
+
+        return Inertia::render('tabungan/show', $data);
     }
 
     public function accounts(Request $request, string $noRekening): JsonResponse
@@ -137,30 +179,90 @@ class TabunganController extends Controller
 
     public function deposit(Request $request, string $noRekening): RedirectResponse
     {
-        $data = $request->validate(['nominal' => ['required', 'numeric', 'gt:0']]);
+        $data = $request->validate($this->transactionRules());
+
+        $userId = $this->legacyUserId();
 
         try {
-            $trx = $this->service->depositCash($noRekening, (float) $data['nominal'], date('Y-m-d'), $this->legacyUserId());
+            $audit = $this->audit->start(
+                'tabungan.setoran',
+                [...$data, 'no_rekening' => $noRekening],
+                $userId,
+                $noRekening,
+            );
         } catch (BtmException $e) {
             return back()->withErrors(['btm' => $e->getMessage()])->withInput();
         }
 
+        try {
+            $trx = $this->service->depositCash(
+                $noRekening,
+                (float) $data['nominal'],
+                date('Y-m-d'),
+                $userId,
+                null,
+                (float) ($data['adm'] ?? 0),
+                $data['kuitansi'] ?? null,
+            );
+        } catch (BtmException $e) {
+            $this->audit->fail($audit, $e);
+
+            return back()->withErrors(['btm' => $e->getMessage()])->withInput();
+        } catch (Throwable $e) {
+            $this->audit->fail($audit, $e);
+
+            throw $e;
+        }
+
+        $this->audit->success($audit, $trx);
+
         Inertia::flash('toast', ['type' => 'success', 'message' => "Setoran berhasil. Kuitansi {$trx->kuitansi}."]);
+        Inertia::flash('receipt', ['modul' => 'tab', 'id' => $trx->tabtrans_id]);
 
         return redirect()->route('tabungan.show', $noRekening);
     }
 
     public function withdrawal(Request $request, string $noRekening): RedirectResponse
     {
-        $data = $request->validate(['nominal' => ['required', 'numeric', 'gt:0']]);
+        $data = $request->validate($this->transactionRules());
+
+        $userId = $this->legacyUserId();
 
         try {
-            $trx = $this->service->withdrawCash($noRekening, (float) $data['nominal'], date('Y-m-d'), $this->legacyUserId());
+            $audit = $this->audit->start(
+                'tabungan.tarikan',
+                [...$data, 'no_rekening' => $noRekening],
+                $userId,
+                $noRekening,
+            );
         } catch (BtmException $e) {
             return back()->withErrors(['btm' => $e->getMessage()])->withInput();
         }
 
+        try {
+            $trx = $this->service->withdrawCash(
+                $noRekening,
+                (float) $data['nominal'],
+                date('Y-m-d'),
+                $userId,
+                null,
+                (float) ($data['adm'] ?? 0),
+                $data['kuitansi'] ?? null,
+            );
+        } catch (BtmException $e) {
+            $this->audit->fail($audit, $e);
+
+            return back()->withErrors(['btm' => $e->getMessage()])->withInput();
+        } catch (Throwable $e) {
+            $this->audit->fail($audit, $e);
+
+            throw $e;
+        }
+
+        $this->audit->success($audit, $trx);
+
         Inertia::flash('toast', ['type' => 'success', 'message' => "Penarikan berhasil. Kuitansi {$trx->kuitansi}."]);
+        Inertia::flash('receipt', ['modul' => 'tab', 'id' => $trx->tabtrans_id]);
 
         return redirect()->route('tabungan.show', $noRekening);
     }
@@ -171,7 +273,25 @@ class TabunganController extends Controller
             'dari_rekening' => ['required', 'string', 'max:20'],
             'ke_rekening' => ['required', 'string', 'max:20'],
             'nominal' => ['required', 'numeric', 'gt:0'],
+            'adm' => ['nullable', 'numeric', 'min:0'],
+            'kuitansi_keluar' => ['nullable', 'string', 'max:20'],
+            'kuitansi_masuk' => ['nullable', 'string', 'max:20'],
+            'request_id' => ['nullable', 'string', 'max:64'],
         ]);
+
+        $userId = $this->legacyUserId();
+
+        try {
+            $audit = $this->audit->start(
+                'tabungan.transfer',
+                $data,
+                $userId,
+                $data['dari_rekening'],
+                $data['ke_rekening'],
+            );
+        } catch (BtmException $e) {
+            return back()->withErrors(['btm' => $e->getMessage()])->withInput();
+        }
 
         try {
             $hasil = $this->service->transfer(
@@ -179,19 +299,51 @@ class TabunganController extends Controller
                 $data['ke_rekening'],
                 (float) $data['nominal'],
                 date('Y-m-d'),
-                $this->legacyUserId(),
+                $userId,
+                null,
+                (float) ($data['adm'] ?? 0),
+                $data['kuitansi_keluar'] ?? null,
+                $data['kuitansi_masuk'] ?? null,
             );
         } catch (BtmException $e) {
+            $this->audit->fail($audit, $e);
+
             return back()->withErrors(['btm' => $e->getMessage()])->withInput();
+        } catch (Throwable $e) {
+            $this->audit->fail($audit, $e);
+
+            throw $e;
         }
 
+        $this->audit->success($audit, $hasil);
+
         Inertia::flash('toast', ['type' => 'success', 'message' => "Transfer berhasil. Kuitansi keluar {$hasil['keluar']->kuitansi}, masuk {$hasil['masuk']->kuitansi}."]);
+        Inertia::flash('receipt', ['modul' => 'tab', 'id' => $hasil['keluar']->tabtrans_id]);
 
         return redirect()->route('tabungan.show', $data['dari_rekening']);
     }
 
+    /**
+     * @return array<string, list<string>>
+     */
+    private function transactionRules(): array
+    {
+        return [
+            'nominal' => ['required', 'numeric', 'gt:0'],
+            'adm' => ['nullable', 'numeric', 'min:0'],
+            'kuitansi' => ['nullable', 'string', 'max:20'],
+            'request_id' => ['nullable', 'string', 'max:64'],
+        ];
+    }
+
     private function legacyUserId(): int
     {
-        return (int) (auth()->user()?->legacy_user_id ?? 1);
+        $legacyId = auth()->user()?->legacy_user_id;
+
+        if ($legacyId === null) {
+            abort(403, 'Akun belum dipetakan ke user legacy IBS (legacy_user_id).');
+        }
+
+        return (int) $legacyId;
     }
 }

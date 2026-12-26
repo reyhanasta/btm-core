@@ -15,6 +15,15 @@ class TestSeeder extends Seeder
     {
         $legacy = DB::connection('legacy');
 
+        // Legacy test DB minimal belum menyertakan tabel konfigurasi integrasi.
+        $legacy->unprepared(
+            'CREATE TABLE IF NOT EXISTS `tab_integrasi` (
+                `KODE_INTEGRASI` char(3) NOT NULL,
+                `DESKRIPSI_INTEGRASI` char(40) DEFAULT NULL
+            ) ENGINE=MyISAM DEFAULT CHARSET=latin1'
+        );
+        $legacy->table('tab_integrasi')->delete();
+
         // --- COA minimal (beserta akun induk) ---
         $coa = [
             // kode, nama, induk, level, tipe
