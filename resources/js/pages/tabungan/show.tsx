@@ -1,14 +1,22 @@
 import { useState } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
+import { ArrowLeft } from 'lucide-react';
 import {
     Field,
     FormError,
-    PageTitle,
     Pagination,
     btnPrimary,
     btnSecondary,
     inputClass,
 } from '@/components/btm';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { cn } from '@/lib/utils';
 import {
     KODE_TAB,
     rupiah,
@@ -80,10 +88,13 @@ export default function TabunganShow({
     const tarikError = (tarik.errors as Record<string, string>).btm;
     const transferError = (transfer.errors as Record<string, string>).btm;
 
-    const [koranAwal, setKoranAwal] = useState(tabung.tgl_register ?? '');
-    const [koranAkhir, setKoranAkhir] = useState(
-        tabung.last_tgl_trans ?? new Date().toISOString().slice(0, 10),
-    );
+    const [transaksiOpen, setTransaksiOpen] = useState<
+        'setor' | 'tarik' | 'transfer' | null
+    >(null);
+
+    const currentYear = new Date().getFullYear();
+    const [koranAwal, setKoranAwal] = useState(`${currentYear}-01-01`);
+    const [koranAkhir, setKoranAkhir] = useState(`${currentYear}-12-31`);
     const koranValid = !(koranAwal && koranAkhir && koranAwal > koranAkhir);
 
     const bukaKoran = () => {
@@ -105,14 +116,46 @@ export default function TabunganShow({
         <>
             <Head title={`Tabungan ${tabung.no_rekening}`} />
             <div className="p-4">
-                <PageTitle
-                    title={`Rekening ${tabung.no_rekening}`}
-                    action={
-                        <Link href="/tabungan" className={btnSecondary}>
-                            Kembali
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                        <Link
+                            href="/tabungan"
+                            aria-label="Kembali"
+                            title="Kembali"
+                            className={cn(btnSecondary, 'w-9 px-0')}
+                        >
+                            <ArrowLeft className="h-4 w-4" />
                         </Link>
-                    }
-                />
+                        <h1 className="text-xl font-semibold">
+                            Rekening {tabung.no_rekening}
+                        </h1>
+                    </div>
+                    {canTransact && aktif && (
+                        <div className="flex flex-wrap gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setTransaksiOpen('setor')}
+                                className={btnPrimary}
+                            >
+                                Setoran Tunai
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setTransaksiOpen('tarik')}
+                                className={btnSecondary}
+                            >
+                                Penarikan Tunai
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setTransaksiOpen('transfer')}
+                                className={btnSecondary}
+                            >
+                                Transfer OB
+                            </button>
+                        </div>
+                    )}
+                </div>
 
                 <div className="mb-4 grid gap-3 rounded-xl border bg-card p-4 text-sm sm:grid-cols-4">
                     <div>
@@ -181,166 +224,216 @@ export default function TabunganShow({
                 </div>
 
                 {canTransact && aktif && (
-                    <div className="mb-4 grid gap-4 lg:grid-cols-3">
-                        <form
-                            onSubmit={(e) => {
-                                e.preventDefault();
-                                setor.post(
-                                    `/tabungan/${tabung.no_rekening}/setoran`,
-                                    {
-                                        preserveScroll: true,
-                                        onSuccess: () => setor.reset('nominal'),
-                                    },
-                                );
-                            }}
-                            className="rounded-xl border bg-card p-4"
+                    <>
+                        <Dialog
+                            open={transaksiOpen === 'setor'}
+                            onOpenChange={(open) =>
+                                setTransaksiOpen(open ? 'setor' : null)
+                            }
                         >
-                            <div className="mb-2 font-medium">
-                                Setoran Tunai
-                            </div>
-                            <FormError error={setorError} />
-                            <Field
-                                label="Nominal setoran"
-                                error={setor.errors.nominal}
-                            >
-                                <input
-                                    type="number"
-                                    min="0.01"
-                                    step="0.01"
-                                    value={setor.data.nominal}
-                                    onChange={(e) =>
-                                        setor.setData('nominal', e.target.value)
-                                    }
-                                    placeholder="Nominal"
-                                    className={inputClass}
-                                    required
-                                />
-                            </Field>
-                            <button
-                                type="submit"
-                                className={btnPrimary + ' mt-2 w-full'}
-                                disabled={setor.processing}
-                            >
-                                Setor
-                            </button>
-                        </form>
-
-                        <form
-                            onSubmit={(e) => {
-                                e.preventDefault();
-                                tarik.post(
-                                    `/tabungan/${tabung.no_rekening}/tarikan`,
-                                    {
-                                        preserveScroll: true,
-                                        onSuccess: () => tarik.reset('nominal'),
-                                    },
-                                );
-                            }}
-                            className="rounded-xl border bg-card p-4"
-                        >
-                            <div className="mb-2 font-medium">
-                                Penarikan Tunai
-                            </div>
-                            <FormError error={tarikError} />
-                            <Field
-                                label="Nominal penarikan"
-                                error={tarik.errors.nominal}
-                            >
-                                <input
-                                    type="number"
-                                    min="0.01"
-                                    step="0.01"
-                                    value={tarik.data.nominal}
-                                    onChange={(e) =>
-                                        tarik.setData('nominal', e.target.value)
-                                    }
-                                    placeholder="Nominal"
-                                    className={inputClass}
-                                    required
-                                />
-                            </Field>
-                            <button
-                                type="submit"
-                                className={btnSecondary + ' mt-2 w-full'}
-                                disabled={tarik.processing}
-                            >
-                                Tarik
-                            </button>
-                        </form>
-
-                        <form
-                            onSubmit={(e) => {
-                                e.preventDefault();
-                                transfer.post('/tabungan/transfer', {
-                                    preserveScroll: true,
-                                    onSuccess: () =>
-                                        transfer.reset(
-                                            'ke_rekening',
-                                            'nominal',
-                                        ),
-                                });
-                            }}
-                            className="rounded-xl border bg-card p-4"
-                        >
-                            <div className="mb-2 font-medium">
-                                Transfer OB ke Rekening Lain
-                            </div>
-                            <FormError error={transferError} />
-                            <div className="space-y-2">
-                                <Field
-                                    label="No. rekening tujuan"
-                                    error={
-                                        (
-                                            transfer.errors as Record<
-                                                string,
-                                                string
-                                            >
-                                        ).ke_rekening
-                                    }
+                            <DialogContent className="max-h-[90vh] overflow-y-auto">
+                                <DialogHeader>
+                                    <DialogTitle>Setoran Tunai</DialogTitle>
+                                    <DialogDescription>
+                                        Rekening {tabung.no_rekening}
+                                    </DialogDescription>
+                                </DialogHeader>
+                                <form
+                                    onSubmit={(e) => {
+                                        e.preventDefault();
+                                        setor.post(
+                                            `/tabungan/${tabung.no_rekening}/setoran`,
+                                            {
+                                                preserveScroll: true,
+                                                onSuccess: () => {
+                                                    setor.reset('nominal');
+                                                    setTransaksiOpen(null);
+                                                },
+                                            },
+                                        );
+                                    }}
+                                    className="space-y-2"
                                 >
-                                    <input
-                                        value={transfer.data.ke_rekening}
-                                        onChange={(e) =>
-                                            transfer.setData(
-                                                'ke_rekening',
-                                                e.target.value,
-                                            )
-                                        }
-                                        placeholder="No. rekening tujuan (06-100-…)"
-                                        className={inputClass}
-                                        required
-                                    />
-                                </Field>
-                                <Field
-                                    label="Nominal transfer"
-                                    error={transfer.errors.nominal}
+                                    <FormError error={setorError} />
+                                    <Field
+                                        label="Nominal setoran"
+                                        error={setor.errors.nominal}
+                                    >
+                                        <input
+                                            type="number"
+                                            min="0.01"
+                                            step="0.01"
+                                            value={setor.data.nominal}
+                                            onChange={(e) =>
+                                                setor.setData(
+                                                    'nominal',
+                                                    e.target.value,
+                                                )
+                                            }
+                                            placeholder="Nominal"
+                                            className={inputClass}
+                                            required
+                                        />
+                                    </Field>
+                                    <button
+                                        type="submit"
+                                        className={btnPrimary + ' w-full'}
+                                        disabled={setor.processing}
+                                    >
+                                        Setor
+                                    </button>
+                                </form>
+                            </DialogContent>
+                        </Dialog>
+
+                        <Dialog
+                            open={transaksiOpen === 'tarik'}
+                            onOpenChange={(open) =>
+                                setTransaksiOpen(open ? 'tarik' : null)
+                            }
+                        >
+                            <DialogContent className="max-h-[90vh] overflow-y-auto">
+                                <DialogHeader>
+                                    <DialogTitle>Penarikan Tunai</DialogTitle>
+                                    <DialogDescription>
+                                        Rekening {tabung.no_rekening}
+                                    </DialogDescription>
+                                </DialogHeader>
+                                <form
+                                    onSubmit={(e) => {
+                                        e.preventDefault();
+                                        tarik.post(
+                                            `/tabungan/${tabung.no_rekening}/tarikan`,
+                                            {
+                                                preserveScroll: true,
+                                                onSuccess: () => {
+                                                    tarik.reset('nominal');
+                                                    setTransaksiOpen(null);
+                                                },
+                                            },
+                                        );
+                                    }}
+                                    className="space-y-2"
                                 >
-                                    <input
-                                        type="number"
-                                        min="0.01"
-                                        step="0.01"
-                                        value={transfer.data.nominal}
-                                        onChange={(e) =>
-                                            transfer.setData(
-                                                'nominal',
-                                                e.target.value,
-                                            )
+                                    <FormError error={tarikError} />
+                                    <Field
+                                        label="Nominal penarikan"
+                                        error={tarik.errors.nominal}
+                                    >
+                                        <input
+                                            type="number"
+                                            min="0.01"
+                                            step="0.01"
+                                            value={tarik.data.nominal}
+                                            onChange={(e) =>
+                                                tarik.setData(
+                                                    'nominal',
+                                                    e.target.value,
+                                                )
+                                            }
+                                            placeholder="Nominal"
+                                            className={inputClass}
+                                            required
+                                        />
+                                    </Field>
+                                    <button
+                                        type="submit"
+                                        className={btnSecondary + ' w-full'}
+                                        disabled={tarik.processing}
+                                    >
+                                        Tarik
+                                    </button>
+                                </form>
+                            </DialogContent>
+                        </Dialog>
+
+                        <Dialog
+                            open={transaksiOpen === 'transfer'}
+                            onOpenChange={(open) =>
+                                setTransaksiOpen(open ? 'transfer' : null)
+                            }
+                        >
+                            <DialogContent className="max-h-[90vh] overflow-y-auto">
+                                <DialogHeader>
+                                    <DialogTitle>
+                                        Transfer OB ke Rekening Lain
+                                    </DialogTitle>
+                                    <DialogDescription>
+                                        Rekening {tabung.no_rekening}
+                                    </DialogDescription>
+                                </DialogHeader>
+                                <form
+                                    onSubmit={(e) => {
+                                        e.preventDefault();
+                                        transfer.post('/tabungan/transfer', {
+                                            preserveScroll: true,
+                                            onSuccess: () => {
+                                                transfer.reset(
+                                                    'ke_rekening',
+                                                    'nominal',
+                                                );
+                                                setTransaksiOpen(null);
+                                            },
+                                        });
+                                    }}
+                                    className="space-y-2"
+                                >
+                                    <FormError error={transferError} />
+                                    <Field
+                                        label="No. rekening tujuan"
+                                        error={
+                                            (
+                                                transfer.errors as Record<
+                                                    string,
+                                                    string
+                                                >
+                                            ).ke_rekening
                                         }
-                                        placeholder="Nominal"
-                                        className={inputClass}
-                                        required
-                                    />
-                                </Field>
-                            </div>
-                            <button
-                                type="submit"
-                                className={btnSecondary + ' mt-2 w-full'}
-                                disabled={transfer.processing}
-                            >
-                                Transfer
-                            </button>
-                        </form>
-                    </div>
+                                    >
+                                        <input
+                                            value={transfer.data.ke_rekening}
+                                            onChange={(e) =>
+                                                transfer.setData(
+                                                    'ke_rekening',
+                                                    e.target.value,
+                                                )
+                                            }
+                                            placeholder="No. rekening tujuan (06-100-…)"
+                                            className={inputClass}
+                                            required
+                                        />
+                                    </Field>
+                                    <Field
+                                        label="Nominal transfer"
+                                        error={transfer.errors.nominal}
+                                    >
+                                        <input
+                                            type="number"
+                                            min="0.01"
+                                            step="0.01"
+                                            value={transfer.data.nominal}
+                                            onChange={(e) =>
+                                                transfer.setData(
+                                                    'nominal',
+                                                    e.target.value,
+                                                )
+                                            }
+                                            placeholder="Nominal"
+                                            className={inputClass}
+                                            required
+                                        />
+                                    </Field>
+                                    <button
+                                        type="submit"
+                                        className={btnSecondary + ' w-full'}
+                                        disabled={transfer.processing}
+                                    >
+                                        Transfer
+                                    </button>
+                                </form>
+                            </DialogContent>
+                        </Dialog>
+                    </>
                 )}
 
                 <div className="mb-2 flex flex-wrap items-end justify-between gap-3">
@@ -377,14 +470,6 @@ export default function TabunganShow({
                         >
                             Cetak Koran
                         </button>
-                        <a
-                            href={`/tabungan/${tabung.no_rekening}/koran?tgl_awal=${new Date().getFullYear()}-01-01&tgl_akhir=${new Date().getFullYear()}-12-31`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={btnSecondary}
-                        >
-                            Koran tahunan
-                        </a>
                     </div>
                 </div>
                 <div className="overflow-x-auto rounded-xl border">
