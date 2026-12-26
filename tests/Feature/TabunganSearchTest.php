@@ -121,4 +121,39 @@ class TabunganSearchTest extends LegacyTestCase
                 ->where('items.data.1.no_rekening', '06-100-000002')
                 ->where('items.data.2.no_rekening', '06-100-000001'));
     }
+
+    public function test_search_transfer_destination_accounts(): void
+    {
+        $this->seedExtraFixtures();
+        $teller = $this->user('teller');
+
+        $this->actingAs($teller)
+            ->getJson('/tabungan/06-100-000001/accounts?q=BU')
+            ->assertStatus(422);
+
+        $this->actingAs($teller)
+            ->getJson('/tabungan/06-100-000001/accounts?q=BUD')
+            ->assertOk()
+            ->assertJsonCount(1, 'items')
+            ->assertJsonPath('items.0.no_rekening', '06-100-000002')
+            ->assertJsonPath('items.0.nasabah_id', '000002')
+            ->assertJsonPath('items.0.nama_nasabah', 'BUDI SANTOSO');
+
+        $this->actingAs($teller)
+            ->getJson('/tabungan/06-100-000001/accounts?q=000001')
+            ->assertOk()
+            ->assertJsonCount(0, 'items');
+
+        $this->actingAs($teller)
+            ->getJson('/tabungan/06-100-000001/accounts?q=000003')
+            ->assertOk()
+            ->assertJsonCount(0, 'items');
+    }
+
+    public function test_search_transfer_destination_accounts_requires_permission(): void
+    {
+        $this->actingAs($this->user('supervisor'))
+            ->getJson('/tabungan/06-100-000001/accounts?q=BUDI+SA')
+            ->assertForbidden();
+    }
 }

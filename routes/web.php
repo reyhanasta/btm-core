@@ -54,6 +54,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/tabungan', [TabunganController::class, 'index'])->name('tabungan.index');
     Route::get('/tabungan/transactions', [TabunganController::class, 'transactions'])->name('tabungan.transactions');
     Route::middleware('permission:tabungan.transact')->group(function () {
+        Route::get('/tabungan/{noRekening}/accounts', [TabunganController::class, 'accounts'])->name('tabungan.accounts');
         Route::get('/tabungan/create', [TabunganController::class, 'create'])->name('tabungan.create');
         Route::post('/tabungan', [TabunganController::class, 'store'])->name('tabungan.store');
         Route::post('/tabungan/transfer', [TabunganController::class, 'transfer'])->name('tabungan.transfer');

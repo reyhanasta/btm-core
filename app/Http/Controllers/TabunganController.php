@@ -6,6 +6,7 @@ use App\Exceptions\BtmException;
 use App\Services\LedgerService;
 use App\Services\SavingsService;
 use App\Services\SavingsStatementPdf;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -95,6 +96,17 @@ class TabunganController extends Controller
     public function show(string $noRekening): Response
     {
         return Inertia::render('tabungan/show', $this->service->detail($noRekening));
+    }
+
+    public function accounts(Request $request, string $noRekening): JsonResponse
+    {
+        $data = $request->validate([
+            'q' => ['required', 'string', 'min:3', 'max:100'],
+        ]);
+
+        return response()->json([
+            'items' => $this->service->searchActiveAccounts($data['q'], $noRekening),
+        ]);
     }
 
     public function koran(Request $request, string $noRekening): HttpResponse|RedirectResponse

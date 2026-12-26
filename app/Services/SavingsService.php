@@ -50,6 +50,41 @@ class SavingsService
     }
 
     /**
+     * Cari rekening tabungan aktif untuk combobox transfer.
+     *
+     * @return list<array{no_rekening: string, nasabah_id: string, nama_nasabah: string}>
+     */
+    public function searchActiveAccounts(
+        string $search,
+        string $excludeNoRekening,
+        int $limit = 10,
+    ): array {
+        $search = trim($search);
+
+        if (mb_strlen($search) < 3) {
+            return [];
+        }
+
+        return Tabung::query()
+            ->join('nasabah', 'nasabah.nasabah_id', '=', 'tabung.nasabah_id')
+            ->where('tabung.status', 1)
+            ->where('tabung.no_rekening', '<>', $excludeNoRekening)
+            ->where(function ($query) use ($search) {
+                $query->where('tabung.no_rekening', 'like', "%{$search}%")
+                    ->orWhere('nasabah.nama_nasabah', 'like', "%{$search}%");
+            })
+            ->orderBy('tabung.no_rekening')
+            ->limit($limit)
+            ->get(['tabung.no_rekening', 'tabung.nasabah_id', 'nasabah.nama_nasabah'])
+            ->map(fn ($row): array => [
+                'no_rekening' => (string) $row->no_rekening,
+                'nasabah_id' => (string) $row->nasabah_id,
+                'nama_nasabah' => (string) $row->nama_nasabah,
+            ])
+            ->all();
+    }
+
+    /**
      * Daftar transaksi tabungan lintas rekening, filter pencarian + periode tanggal (inklusif).
      * Debit = my_kode_trans 200 (penarikan), kredit = sisanya — konsisten dengan detail()/statement().
      *

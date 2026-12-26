@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
 import {
     AlertCircle,
@@ -16,6 +16,14 @@ import {
     type LucideIcon,
 } from 'lucide-react';
 import { Field, FormError, Pagination, inputClass } from '@/components/btm';
+import {
+    Combobox,
+    ComboboxContent,
+    ComboboxEmpty,
+    ComboboxInput,
+    ComboboxItem,
+    ComboboxList,
+} from '@/components/ui/combobox';
 import {
     Dialog,
     DialogContent,
@@ -42,6 +50,12 @@ type Tabung = {
     tgl_register: string | null;
     last_tgl_trans: string | null;
     nasabah?: { nasabah_id: string; nama_nasabah: string } | null;
+};
+
+type AccountOption = {
+    no_rekening: string;
+    nasabah_id: string;
+    nama_nasabah: string;
 };
 
 type Mutasi = {
@@ -172,6 +186,38 @@ export default function TabunganShow({
     >(null);
     const [copied, setCopied] = useState(false);
 
+    const [destinationSelected, setDestinationSelected] =
+        useState<AccountOption | null>(null);
+    const [destinationInput, setDestinationInput] = useState('');
+    const [destinationSearch, setDestinationSearch] = useState('');
+    const [destinationOptions, setDestinationOptions] = useState<
+        AccountOption[]
+    >([]);
+    const [destinationOpen, setDestinationOpen] = useState(false);
+    const [destinationLoading, setDestinationLoading] = useState(false);
+    const [destinationError, setDestinationError] = useState<string | null>(
+        null,
+    );
+
+    const destinationItems = useMemo(() => {
+        if (
+            !destinationSelected ||
+            destinationOptions.some(
+                (item) => item.no_rekening === destinationSelected.no_rekening,
+            )
+        ) {
+            return destinationOptions;
+        }
+
+        return [destinationSelected, ...destinationOptions];
+    }, [destinationOptions, destinationSelected]);
+
+    const destinationEmptyMessage =
+        destinationError ??
+        (destinationLoading
+            ? 'Mencari rekening...'
+            : 'Rekening tujuan tidak ditemukan.');
+
     const currentYear = new Date().getFullYear();
     const [koranAwal, setKoranAwal] = useState(`${currentYear}-01-01`);
     const [koranAkhir, setKoranAkhir] = useState(`${currentYear}-12-31`);
@@ -194,6 +240,62 @@ export default function TabunganShow({
     const transferBelowMin =
         transferNominal > 0 &&
         saldoAkhir - transferNominal < saldoMinimum - 0.001;
+
+    useEffect(() => {
+        const query = destinationSearch.trim();
+
+        if (query.length < 3) {
+            setDestinationOptions([]);
+            setDestinationLoading(false);
+            setDestinationError(null);
+            return;
+        }
+
+        const controller = new AbortController();
+        setDestinationOptions([]);
+        setDestinationLoading(true);
+        setDestinationError(null);
+
+        const timer = window.setTimeout(() => {
+            void fetch(
+                `/tabungan/${encodeURIComponent(tabung.no_rekening)}/accounts?q=${encodeURIComponent(query)}`,
+                {
+                    headers: { Accept: 'application/json' },
+                    signal: controller.signal,
+                },
+            )
+                .then(async (response) => {
+                    if (!response.ok) {
+                        throw new Error('Gagal memuat rekening tujuan.');
+                    }
+
+                    return response.json() as Promise<{
+                        items?: AccountOption[];
+                    }>;
+                })
+                .then((data) => {
+                    setDestinationOptions(data.items ?? []);
+                    setDestinationLoading(false);
+                })
+                .catch((error: unknown) => {
+                    if (
+                        error instanceof DOMException &&
+                        error.name === 'AbortError'
+                    ) {
+                        return;
+                    }
+
+                    setDestinationOptions([]);
+                    setDestinationError('Gagal memuat rekening tujuan.');
+                    setDestinationLoading(false);
+                });
+        }, 250);
+
+        return () => {
+            window.clearTimeout(timer);
+            controller.abort();
+        };
+    }, [tabung.no_rekening, destinationSearch]);
 
     const salinNomorRekening = () => {
         if (!navigator.clipboard) {
@@ -702,6 +804,13 @@ export default function TabunganShow({
                                                     'ke_rekening',
                                                     'nominal',
                                                 );
+                                                setDestinationSelected(null);
+                                                setDestinationInput('');
+                                                setDestinationSearch('');
+                                                setDestinationOptions([]);
+                                                setDestinationError(null);
+                                                setDestinationLoading(false);
+                                                setDestinationOpen(false);
                                                 setTransaksiOpen(null);
                                             },
                                         });
@@ -709,30 +818,154 @@ export default function TabunganShow({
                                     className="space-y-4"
                                 >
                                     <FormError error={transferError} />
-                                    <Field
-                                        label="No. rekening tujuan"
-                                        error={
-                                            (
-                                                transfer.errors as Record<
-                                                    string,
-                                                    string
-                                                >
-                                            ).ke_rekening
-                                        }
-                                    >
-                                        <input
-                                            value={transfer.data.ke_rekening}
-                                            onChange={(e) =>
+                                    <div className="flex flex-col gap-1.5">
+                                        <label
+                                            htmlFor="transfer-ke-rekening"
+                                            className="text-sm font-medium"
+                                        >
+                                            Rekening tujuan
+                                        </label>
+                                        <Combobox
+                                            items={destinationItems}
+                                            value={destinationSelected}
+                                            onValueChange={(value) => {
+                                                const selected =
+                                                    value &&
+                                                    !Array.isArray(value)
+                                                        ? value
+                                                        : null;
+
+                                                setDestinationSelected(
+                                                    selected,
+                                                );
                                                 transfer.setData(
                                                     'ke_rekening',
-                                                    e.target.value,
-                                                )
+                                                    selected?.no_rekening ?? '',
+                                                );
+
+                                                if (selected) {
+                                                    setDestinationOpen(false);
+                                                }
+                                            }}
+                                            inputValue={destinationInput}
+                                            onInputValueChange={(
+                                                nextValue,
+                                                { reason },
+                                            ) => {
+                                                setDestinationInput(nextValue);
+
+                                                if (reason === 'item-press') {
+                                                    setDestinationSearch('');
+                                                    return;
+                                                }
+
+                                                if (destinationSelected) {
+                                                    setDestinationSelected(
+                                                        null,
+                                                    );
+                                                    transfer.setData(
+                                                        'ke_rekening',
+                                                        '',
+                                                    );
+                                                }
+
+                                                setDestinationSearch(nextValue);
+                                                setDestinationOpen(
+                                                    nextValue.trim().length >=
+                                                        3,
+                                                );
+                                            }}
+                                            open={
+                                                destinationOpen &&
+                                                destinationInput.trim()
+                                                    .length >= 3
                                             }
-                                            placeholder="06-100-..."
-                                            className={fieldInputClass}
-                                            required
-                                        />
-                                    </Field>
+                                            onOpenChange={setDestinationOpen}
+                                            filter={null}
+                                            itemToStringLabel={(item) =>
+                                                `${item.no_rekening} — ${item.nama_nasabah}`
+                                            }
+                                            isItemEqualToValue={(item, value) =>
+                                                item.no_rekening ===
+                                                value.no_rekening
+                                            }
+                                        >
+                                            <ComboboxInput
+                                                id="transfer-ke-rekening"
+                                                placeholder="Ketik no. rekening atau nama (min. 3 karakter)"
+                                                className="h-10 w-full rounded-lg"
+                                                showClear
+                                                aria-invalid={
+                                                    transfer.errors.ke_rekening
+                                                        ? true
+                                                        : undefined
+                                                }
+                                                aria-describedby="transfer-ke-rekening-help"
+                                                aria-busy={
+                                                    destinationLoading ||
+                                                    undefined
+                                                }
+                                            />
+                                            <ComboboxContent>
+                                                <ComboboxEmpty>
+                                                    {destinationEmptyMessage}
+                                                </ComboboxEmpty>
+                                                <ComboboxList>
+                                                    {(item) => (
+                                                        <ComboboxItem
+                                                            key={
+                                                                item.no_rekening
+                                                            }
+                                                            value={item}
+                                                        >
+                                                            <div className="flex min-w-0 flex-col gap-0.5">
+                                                                <span className="font-medium">
+                                                                    {
+                                                                        item.nama_nasabah
+                                                                    }
+                                                                </span>
+                                                                <span className="font-mono text-xs text-muted-foreground">
+                                                                    {
+                                                                        item.no_rekening
+                                                                    }{' '}
+                                                                    ·{' '}
+                                                                    {
+                                                                        item.nasabah_id
+                                                                    }
+                                                                </span>
+                                                            </div>
+                                                        </ComboboxItem>
+                                                    )}
+                                                </ComboboxList>
+                                            </ComboboxContent>
+                                        </Combobox>
+                                        {transfer.errors.ke_rekening ? (
+                                            <p
+                                                id="transfer-ke-rekening-help"
+                                                role="alert"
+                                                className="text-xs text-red-600 dark:text-red-400"
+                                            >
+                                                {transfer.errors.ke_rekening}
+                                            </p>
+                                        ) : destinationError ? (
+                                            <p
+                                                id="transfer-ke-rekening-help"
+                                                role="alert"
+                                                className="text-xs text-red-600 dark:text-red-400"
+                                            >
+                                                {destinationError}
+                                            </p>
+                                        ) : (
+                                            <p
+                                                id="transfer-ke-rekening-help"
+                                                className="text-xs text-muted-foreground"
+                                            >
+                                                Ketik minimal 3 karakter untuk
+                                                mencari berdasarkan no. rekening
+                                                atau nama nasabah.
+                                            </p>
+                                        )}
+                                    </div>
                                     <Field
                                         label="Nominal transfer"
                                         error={transfer.errors.nominal}
