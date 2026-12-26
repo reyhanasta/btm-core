@@ -46,7 +46,7 @@ const mainNavGroups: NavGroup[] = [
                 icon: ArrowLeftRight,
             },
             { title: 'Pembiayaan', href: '/kredit', icon: Landmark },
-            { title: 'SPP', href: '/spp', icon: FileSignature },
+            { title: 'Akad', href: '/spp', icon: FileSignature },
         ],
     },
     {

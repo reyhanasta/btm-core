@@ -28,14 +28,14 @@ export default function SppIndex({
 
     return (
         <>
-            <Head title="Surat Perintah Pembayaran" />
+            <Head title="Akad" />
             <div className="p-4">
                 <PageTitle
-                    title="Surat Perintah Pembayaran"
+                    title="Akad"
                     action={
                         canManage ? (
                             <Link href="/spp/create" className={btnPrimary}>
-                                Buat SPP
+                                Buat Akad
                             </Link>
                         ) : null
                     }
@@ -48,7 +48,7 @@ export default function SppIndex({
                 >
                     <input
                         name="q"
-                        aria-label="Cari SPP"
+                        aria-label="Cari Akad"
                         defaultValue={filters?.q ?? ''}
                         placeholder="Cari no. aqad / nama pihak / jenis…"
                         className={inputClass + ' max-w-sm'}
@@ -148,7 +148,7 @@ export default function SppIndex({
                                         colSpan={6}
                                         className="px-3 py-6 text-center text-muted-foreground"
                                     >
-                                        Belum ada data SPP.
+                                        Belum ada data Akad.
                                     </td>
                                 </tr>
                             )}
@@ -163,5 +163,5 @@ export default function SppIndex({
 }
 
 SppIndex.layout = {
-    breadcrumbs: [{ title: 'Surat Perintah Pembayaran', href: '/spp' }],
+    breadcrumbs: [{ title: 'Akad', href: '/spp' }],
 };

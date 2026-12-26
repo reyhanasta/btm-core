@@ -234,7 +234,7 @@ export default function SppShow({ spp }: { spp: Spp }) {
 
     return (
         <>
-            <Head title={`SPP ${spp.no_akad}`} />
+            <Head title={`Akad ${spp.no_akad}`} />
             <div className="p-4">
                 <FormError error={errors.btm} />
 
@@ -254,7 +254,7 @@ export default function SppShow({ spp }: { spp: Spp }) {
                                 <ArrowLeft className="h-4 w-4" />
                             </Link>
                             <h1 className="text-2xl font-bold tracking-tight">
-                                SPP {spp.no_akad}
+                                Akad {spp.no_akad}
                             </h1>
                             <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/15 px-2.5 py-0.5 text-xs font-semibold text-primary">
                                 {spp.payment_type}
@@ -549,7 +549,7 @@ export default function SppShow({ spp }: { spp: Spp }) {
 
 SppShow.layout = ({ spp }: { spp: Spp }) => ({
     breadcrumbs: [
-        { title: "Surat Perintah Pembayaran", href: "/spp" },
-        { title: "Detail", href: `/spp/${spp.id}` },
+        { title: 'Akad', href: '/spp' },
+        { title: 'Detail', href: `/spp/${spp.id}` },
     ],
 });
