@@ -266,28 +266,58 @@ class WebPagesTest extends LegacyTestCase
     public function test_alur_http_realisasi_dan_angsuran_kredit_serta_kuitansi(): void
     {
         $teller = $this->user('teller', 20025);
+        $admin = $this->user('admin', 1);
 
         $this->actingAs($teller)->post('/kredit', [
             'nasabah_id' => '000001',
             'jml_pinjaman' => 1000000,
-            'jml_angsuran' => 10,
-            'suku_bunga' => 12,
+            'jml_angsuran' => 100,
+            'jml_mark_up' => 100000,
             'kode_integrasi' => '001',
-        ])->assertRedirect(route('kredit.show', '06-001-000002'));
+        ])->assertRedirect(route('kredit.show', '06-001-000002'))
+            ->assertToast('success', 'Draft pembiayaan 06-001-000002 berhasil disimpan dan menunggu verifikasi.');
+
+        $draft = DB::connection('legacy')->table('kredit')->where('no_rekening', '06-001-000002')->first();
+        $this->assertNotNull($draft);
+        $this->assertSame(0, (int) $draft->status);
+        $this->assertSame('0', $draft->verifikasi);
+        $this->assertEquals(100000, (float) $draft->jml_mark_up);
+        $this->assertEquals(0, (float) $draft->perc_denda);
+        $this->assertSame(0, DB::connection('legacy')->table('kretrans')->where('no_rekening', '06-001-000002')->count());
+
+        // Draft belum diverifikasi → realisasi ditolak.
+        $this->actingAs($teller)->from('/kredit/06-001-000002')
+            ->post('/kredit/06-001-000002/realisasi')
+            ->assertRedirect('/kredit/06-001-000002')
+            ->assertSessionHasErrors('btm');
+
+        $this->actingAs($admin)->from('/verifikasi')
+            ->post('/verifikasi/kredit/06-001-000002')
+            ->assertRedirect('/verifikasi')
+            ->assertToast('success', 'Rekening pembiayaan 06-001-000002 berhasil diverifikasi.');
+        $this->assertSame(0, (int) DB::connection('legacy')->table('kredit')->where('no_rekening', '06-001-000002')->value('status'));
+
+        $this->actingAs($teller)->post('/kredit/06-001-000002/realisasi')
+            ->assertRedirect(route('kredit.show', '06-001-000002'))
+            ->assertToast('success', 'Pembiayaan 06-001-000002 berhasil direalisasikan.');
 
         $kredit = DB::connection('legacy')->table('kredit')->where('no_rekening', '06-001-000002')->first();
-        $this->assertNotNull($kredit);
+        $this->assertSame(1, (int) $kredit->status);
+        $this->assertSame('1', $kredit->verifikasi);
+        $this->assertSame(date('Y-m-d'), $kredit->tgl_realisasi);
+        $this->assertSame(101, DB::connection('legacy')->table('kretrans')->where('no_rekening', '06-001-000002')->count());
 
-        // angsuran ke-1 pada rekening fixture
+        // angsuran ke-1 pada rekening fixture; denda dari request diabaikan (tanpa denda keterlambatan)
         $angsuran = $this->actingAs($teller)->post('/kredit/06-001-000001/angsuran', [
             'pokok' => 50000,
             'bunga' => 5000,
-            'denda' => 0,
+            'denda' => 9999,
         ])->assertRedirect(route('kredit.show', '06-001-000001'));
 
         $trx = DB::connection('legacy')->table('kretrans')->where('no_rekening', '06-001-000001')->first();
         $this->assertNotNull($trx);
         $this->assertSame(1, (int) $trx->angsuran_ke);
+        $this->assertEquals(0, (float) $trx->denda);
         $angsuran->assertToast('success', "Angsuran ke-{$trx->angsuran_ke} berhasil. Kuitansi {$trx->kuitansi}.");
 
         $this->actingAs($teller)->get("/kuitansi/kre/{$trx->kretrans_id}")

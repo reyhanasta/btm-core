@@ -75,8 +75,8 @@ export default function KreditRealisasiDialog({
         nasabah_id: selected?.nasabah_id ?? '',
         kode_integrasi: integrasi[0]?.kode_integrasi ?? '001',
         jml_pinjaman: '',
-        jml_angsuran: '10',
-        suku_bunga: '',
+        jml_angsuran: '100',
+        jml_mark_up: '',
     });
     const errors = form.errors as Record<string, string>;
 
@@ -133,10 +133,12 @@ export default function KreditRealisasiDialog({
     const plafonDigits = form.data.jml_pinjaman.replace(/\D/g, '');
     const plafonValue = Number(plafonDigits) || 0;
     const tenorValue = Math.max(1, parseInt(form.data.jml_angsuran, 10) || 1);
-    const marginRate = Math.max(0, parseFloat(form.data.suku_bunga) || 0);
-    const totalMargin = plafonValue * (marginRate / 100) * (tenorValue / 12);
+    const markupDigits = form.data.jml_mark_up.replace(/\D/g, '');
+    const totalMargin = Number(markupDigits) || 0;
     const totalKewajiban = plafonValue + totalMargin;
-    const monthly = totalKewajiban / tenorValue;
+    const daily = totalKewajiban / tenorValue;
+    const pokokDaily = plafonValue / tenorValue;
+    const marginDaily = totalMargin / tenorValue;
 
     const initials = selectedCustomer
         ? selectedCustomer.nama_nasabah
@@ -182,7 +184,7 @@ export default function KreditRealisasiDialog({
         }
 
         if ((parseInt(form.data.jml_angsuran, 10) || 0) <= 0) {
-            nextErrors.tenor = 'Tenor minimal 1 bulan.';
+            nextErrors.tenor = 'Jumlah angsuran minimal 1 hari.';
             valid = false;
         }
 
@@ -210,11 +212,11 @@ export default function KreditRealisasiDialog({
                 <div className="flex shrink-0 items-start justify-between gap-4 border-b border-border px-5 py-4 sm:px-6">
                     <div>
                         <DialogTitle className="text-base font-semibold tracking-tight sm:text-lg">
-                            Realisasi Kredit / Pembiayaan
+                            Ajukan Pembiayaan (100 Hari)
                         </DialogTitle>
                         <DialogDescription className="mt-0.5 text-xs text-muted-foreground">
-                            Pilih nasabah dan lengkapi rincian pembiayaan dalam
-                            satu dialog.
+                            Pilih nasabah dan lengkapi rincian pembiayaan. Draft
+                            harus diverifikasi sebelum direalisasikan.
                         </DialogDescription>
                     </div>
                     <button
@@ -465,13 +467,14 @@ export default function KreditRealisasiDialog({
                                         htmlFor="realisasi-tenor"
                                         className="mb-1.5 block text-xs font-medium text-foreground"
                                     >
-                                        Jumlah angsuran (bulan){' '}
+                                        Jumlah angsuran (hari){' '}
                                         <span className="text-primary">*</span>
                                     </label>
                                     <input
                                         id="realisasi-tenor"
                                         type="number"
                                         min={1}
+                                        max={1000}
                                         value={form.data.jml_angsuran}
                                         onChange={(event) => {
                                             form.setData(
@@ -497,37 +500,54 @@ export default function KreditRealisasiDialog({
 
                                 <div>
                                     <label
-                                        htmlFor="realisasi-margin"
+                                        htmlFor="realisasi-markup"
                                         className="mb-1.5 block text-xs font-medium text-foreground"
                                     >
-                                        Margin / bunga (% / thn)
+                                        Margin / Mark-up (Rp)
                                     </label>
-                                    <input
-                                        id="realisasi-margin"
-                                        type="number"
-                                        min={0}
-                                        max={100}
-                                        step={0.1}
-                                        value={form.data.suku_bunga}
-                                        onChange={(event) => {
-                                            form.setData(
-                                                'suku_bunga',
-                                                event.target.value,
-                                            );
-                                            form.clearErrors('suku_bunga');
-                                        }}
-                                        aria-invalid={Boolean(
-                                            errors.suku_bunga,
-                                        )}
-                                        placeholder="0"
-                                        className={cn(
-                                            controlClass,
-                                            'tabular-nums',
-                                        )}
-                                    />
-                                    {errors.suku_bunga ? (
+                                    <div className="relative">
+                                        <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-xs text-muted-foreground">
+                                            Rp
+                                        </span>
+                                        <input
+                                            id="realisasi-markup"
+                                            type="text"
+                                            inputMode="numeric"
+                                            value={
+                                                totalMargin > 0
+                                                    ? totalMargin.toLocaleString(
+                                                          'id-ID',
+                                                      )
+                                                    : ''
+                                            }
+                                            onChange={(event) => {
+                                                const digits =
+                                                    event.target.value
+                                                        .replace(/\D/g, '')
+                                                        .replace(
+                                                            /^0+(?=\d)/,
+                                                            '',
+                                                        )
+                                                        .slice(0, 15);
+                                                form.setData(
+                                                    'jml_mark_up',
+                                                    digits,
+                                                );
+                                                form.clearErrors('jml_mark_up');
+                                            }}
+                                            aria-invalid={Boolean(
+                                                errors.jml_mark_up,
+                                            )}
+                                            placeholder="0"
+                                            className={cn(
+                                                controlClass,
+                                                'pl-9 tabular-nums',
+                                            )}
+                                        />
+                                    </div>
+                                    {errors.jml_mark_up ? (
                                         <FieldErrorLine
-                                            message={errors.suku_bunga}
+                                            message={errors.jml_mark_up}
                                         />
                                     ) : null}
                                 </div>
@@ -539,7 +559,7 @@ export default function KreditRealisasiDialog({
                                         Simulasi Angsuran
                                     </span>
                                     <span className="rounded border border-primary/25 bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
-                                        Flat Prorata
+                                        Flat Mark-up · Harian
                                     </span>
                                 </div>
                                 <div className="grid grid-cols-2 gap-2 rounded-xl border border-border bg-muted/40 p-3.5 sm:grid-cols-4">
@@ -557,10 +577,14 @@ export default function KreditRealisasiDialog({
                                     />
                                     <div className="sm:border-l sm:border-border sm:pl-3">
                                         <div className="text-[10px] tracking-wider text-primary uppercase">
-                                            Angsuran / Bulan
+                                            Angsuran / Hari
                                         </div>
                                         <div className="mt-0.5 text-xs font-bold text-primary tabular-nums sm:text-sm">
-                                            {formatRupiah(monthly)}
+                                            {formatRupiah(daily)}
+                                        </div>
+                                        <div className="mt-0.5 text-[10px] text-muted-foreground tabular-nums">
+                                            Pokok {formatRupiah(pokokDaily)} ·
+                                            Margin {formatRupiah(marginDaily)}
                                         </div>
                                     </div>
                                 </div>
@@ -585,8 +609,8 @@ export default function KreditRealisasiDialog({
                             )}
                         >
                             {form.processing
-                                ? 'Memproses…'
-                                : 'Realisasi (Pencairan Tunai)'}
+                                ? 'Menyimpan…'
+                                : 'Simpan Draft Pembiayaan'}
                         </button>
                     </div>
                 </form>

@@ -8,6 +8,7 @@ use App\Exceptions\RekeningTutupException;
 use App\Models\Kredit;
 use App\Models\Perkiraan;
 use App\Services\LoanService;
+use App\Services\VerificationService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Tests\LegacyTestCase;
@@ -21,28 +22,92 @@ class LoanServiceTest extends LegacyTestCase
         return app(LoanService::class);
     }
 
-    public function test_realisasi_kredit_membuat_kredit_kretrans_dan_jurnal_pencairan(): void
+    private function createVerifiedDraft(): Kredit
     {
-        $kredit = $this->service()->disburse([
+        $draft = $this->service()->createDraft([
             'nasabah_id' => '000001',
             'jml_pinjaman' => 1000000,
-            'jml_angsuran' => 10,
-            'suku_bunga' => 12,
+            'jml_angsuran' => 100,
+            'jml_mark_up' => 100000,
             'kode_integrasi' => '001',
-            'tgl' => '2026-12-19',
+        ], 20025);
+
+        app(VerificationService::class)->verifyKredit($draft->no_rekening, 1);
+
+        return $draft->fresh();
+    }
+
+    public function test_draft_pembiayaan_100_hari_menunggu_verifikasi_dan_belum_membuat_jurnal(): void
+    {
+        $draft = $this->service()->createDraft([
+            'nasabah_id' => '000001',
+            'jml_pinjaman' => 1000000,
+            'jml_angsuran' => 100,
+            'jml_mark_up' => 100000,
+            'kode_integrasi' => '001',
+        ], 20025);
+
+        $this->assertSame('06-001-000002', $draft->no_rekening);
+        $this->assertSame('000001', $draft->nasabah_id);
+        $this->assertSame(0, (int) $draft->status);
+        $this->assertSame('0', $draft->verifikasi);
+        $this->assertSame('400', $draft->type_kredit);
+        $this->assertSame('001', $draft->kode_integrasi);
+        $this->assertSame('H', $draft->satuan_waktu_angsuran);
+        $this->assertSame(1, (int) $draft->periode_angsuran);
+        $this->assertSame(100, (int) $draft->jml_angsuran);
+        $this->assertEquals(1000000, (float) $draft->jml_pinjaman);
+        $this->assertEquals(100000, (float) $draft->jml_mark_up);
+        $this->assertEquals(0, (float) $draft->suku_bunga_per_tahun);
+        $this->assertEquals(0, (float) $draft->perc_denda);
+        $this->assertEquals(0, (float) $draft->pokok_saldo_akhir);
+        $this->assertNull($draft->tgl_realisasi);
+        $this->assertNull($draft->tgl_jatuh_tempo);
+        $this->assertSame('06', $draft->kode_kantor);
+        $this->assertSame(20025, (int) $draft->userid);
+
+        $this->assertSame(0, DB::connection('legacy')->table('kretrans')->count());
+        $this->assertSame(0, DB::connection('legacy')->table('transaksi_master')->count());
+        $this->assertEquals(0, (float) Perkiraan::find('1010501')->saldo_akhir);
+    }
+
+    public function test_draft_belum_diverifikasi_tidak_dapat_direalisasikan(): void
+    {
+        $draft = $this->service()->createDraft([
+            'nasabah_id' => '000001',
+            'jml_pinjaman' => 1000000,
+            'jml_angsuran' => 100,
+            'jml_mark_up' => 100000,
+            'kode_integrasi' => '001',
+        ], 20025);
+
+        try {
+            $this->service()->disburseDraft($draft->no_rekening, ['tgl' => '2026-12-22'], 20025);
+            $this->fail('Seharusnya ditolak karena draft belum diverifikasi.');
+        } catch (BtmException $e) {
+            $this->assertStringContainsString('belum diverifikasi', $e->getMessage());
+        }
+
+        $this->assertSame(0, (int) $draft->fresh()->status);
+        $this->assertSame(0, DB::connection('legacy')->table('kretrans')->count());
+        $this->assertSame(0, DB::connection('legacy')->table('transaksi_master')->count());
+    }
+
+    public function test_realisasi_draft_terverifikasi_membuat_kretrans_jadwal_100_hari_dan_jurnal(): void
+    {
+        $draft = $this->createVerifiedDraft();
+
+        $kredit = $this->service()->disburseDraft($draft->no_rekening, [
+            'tgl' => '2026-12-22',
             'jam' => '09:00:00',
         ], 20025);
 
         $this->assertSame('06-001-000002', $kredit->no_rekening);
-        $this->assertSame('000001', $kredit->nasabah_id);
         $this->assertEquals(1000000, (float) $kredit->pokok_saldo_akhir);
-        $this->assertSame('400', $kredit->type_kredit);
-        $this->assertSame('001', $kredit->kode_integrasi);
-        $this->assertSame(10, (int) $kredit->jml_angsuran);
-        $this->assertSame(1, (int) $kredit->periode_angsuran);
-        $this->assertSame('2026-12-19', $kredit->tgl_realisasi);
-        $this->assertSame('2027-10-19', $kredit->tgl_jatuh_tempo);
+        $this->assertSame('2026-12-22', $kredit->tgl_realisasi);
+        $this->assertSame('2027-04-17', $kredit->tgl_jatuh_tempo);
         $this->assertSame(1, (int) $kredit->status);
+        $this->assertSame('1', $kredit->verifikasi);
         $this->assertSame('06', $kredit->kode_kantor);
         $this->assertSame(20025, (int) $kredit->userid);
 
@@ -59,16 +124,41 @@ class LoanServiceTest extends LegacyTestCase
         $this->assertSame(1, (int) $trx->posted_to_gl);
         $this->assertSame('06', $trx->kode_kantor);
         $this->assertSame('09:00:00', $trx->jam);
-        $this->assertSame(10, (int) $trx->jkw);
-        $this->assertEquals(12, (float) $trx->suku_bunga);
-        $this->assertEquals(0, (float) $trx->provisi);
-        $this->assertEquals(0, (float) $trx->materai);
-        $this->assertEquals(0, (float) $trx->premi);
-        $this->assertEquals(0, (float) $trx->notariel);
-        $this->assertEquals(0, (float) $trx->adm_lainnya);
-        $this->assertEquals(0, (float) $trx->tabungan);
+        $this->assertSame(100, (int) $trx->jkw);
+        $this->assertEquals(0, (float) $trx->suku_bunga);
 
-        // jurnal: D 1010501 (kre_integrasi 001) 1.000.000 · K kas 1.000.000
+        // Jadwal angsuran harian 100 baris (pola IBS: my_kode_trans 200 / kode_trans 201).
+        $jadwal = DB::connection('legacy')->table('kretrans')
+            ->where('no_rekening', $draft->no_rekening)
+            ->where('my_kode_trans', 200)
+            ->orderBy('angsuran_ke')
+            ->get();
+        $this->assertCount(100, $jadwal);
+
+        $first = $jadwal->first();
+        $this->assertSame(1005, (int) $first->kretrans_id);
+        $this->assertSame('2026-12-23', $first->tgl_trans);
+        $this->assertSame(1, (int) $first->angsuran_ke);
+        $this->assertEquals(10000, (float) $first->pokok);
+        $this->assertEquals(1000, (float) $first->bunga);
+        $this->assertNull($first->denda);
+        $this->assertSame('Tagihan Ke 1', $first->keterangan);
+        $this->assertSame('201', $first->kode_trans);
+        $this->assertSame('1', $first->verifikasi);
+        $this->assertSame(20025, (int) $first->userid);
+        $this->assertNull($first->kode_kantor);
+        $this->assertSame(1, (int) $first->posted_to_gl);
+        $this->assertNull($first->kuitansi);
+
+        $last = $jadwal->last();
+        $this->assertSame(1104, (int) $last->kretrans_id);
+        $this->assertSame('2027-04-01', $last->tgl_trans);
+        $this->assertSame(100, (int) $last->angsuran_ke);
+        $this->assertEquals(10000, (float) $last->pokok);
+        $this->assertEquals(1000, (float) $last->bunga);
+        $this->assertSame('Tagihan Ke 100', $last->keterangan);
+
+        // Jurnal: D 1010501 (kre_integrasi 001) 1.000.000 · K kas 1.000.000
         $master = DB::connection('legacy')->table('transaksi_master')->where('trans_id', 1002)->first();
         $this->assertNotNull($master);
         $this->assertSame('KRE', $master->kode_jurnal);
@@ -85,6 +175,15 @@ class LoanServiceTest extends LegacyTestCase
 
         $this->assertEquals(1000000, (float) Perkiraan::find('1010501')->saldo_akhir);
         $this->assertEquals(-1000000, (float) Perkiraan::find('1010101')->saldo_akhir);
+
+        // Realisasi hanya boleh sekali.
+        try {
+            $this->service()->disburseDraft($draft->no_rekening, ['tgl' => '2026-12-23'], 20025);
+            $this->fail('Seharusnya ditolak karena sudah direalisasikan.');
+        } catch (BtmException $e) {
+            $this->assertStringContainsString('status draft', $e->getMessage());
+        }
+        $this->assertSame(101, DB::connection('legacy')->table('kretrans')->count());
     }
 
     public function test_ringkasan_dan_pilihan_nasabah_terverifikasi(): void
@@ -98,6 +197,7 @@ class LoanServiceTest extends LegacyTestCase
         }
 
         $this->assertSame(1, $summary['active_count']);
+        $this->assertSame(0, $summary['draft_count']);
         $this->assertEquals(1000000, $summary['total_pencairan_bulan_ini']);
         $this->assertEquals(12.0, $summary['avg_margin_per_tahun']);
 
@@ -116,15 +216,16 @@ class LoanServiceTest extends LegacyTestCase
         $this->assertSame('000001', $this->service()->customerOptions('UJI')[0]->nasabah_id);
     }
 
-    public function test_realisasi_tanpa_data_valid_ditolak(): void
+    public function test_draft_tanpa_data_valid_ditolak(): void
     {
         foreach ([
-            ['nasabah_id' => '000999', 'jml_pinjaman' => 1000, 'jml_angsuran' => 1, 'suku_bunga' => 1],
-            ['nasabah_id' => '000001', 'jml_pinjaman' => 0, 'jml_angsuran' => 1, 'suku_bunga' => 1],
-            ['nasabah_id' => '000001', 'jml_pinjaman' => 1000, 'jml_angsuran' => 0, 'suku_bunga' => 1],
+            ['nasabah_id' => '000999', 'jml_pinjaman' => 1000, 'jml_angsuran' => 100, 'jml_mark_up' => 100],
+            ['nasabah_id' => '000001', 'jml_pinjaman' => 0, 'jml_angsuran' => 100, 'jml_mark_up' => 100],
+            ['nasabah_id' => '000001', 'jml_pinjaman' => 1000, 'jml_angsuran' => 0, 'jml_mark_up' => 100],
+            ['nasabah_id' => '000001', 'jml_pinjaman' => 1000, 'jml_angsuran' => 100, 'jml_mark_up' => -1],
         ] as $in) {
             try {
-                $this->service()->disburse($in, 1);
+                $this->service()->createDraft($in, 1);
                 $this->fail('Seharusnya ditolak');
             } catch (BtmException) {
                 $this->addToAssertionCount(1);
@@ -133,6 +234,27 @@ class LoanServiceTest extends LegacyTestCase
 
         $this->assertSame(1, DB::connection('legacy')->table('kredit')->count()); // hanya fixture
         $this->assertSame(0, DB::connection('legacy')->table('kretrans')->count());
+        $this->assertSame(0, DB::connection('legacy')->table('transaksi_master')->count());
+    }
+
+    public function test_pembayaran_setelah_jadwal_100_hari_menomori_angsuran_dari_transaksi_bayar(): void
+    {
+        $draft = $this->createVerifiedDraft();
+        $noRekening = $draft->no_rekening;
+        $this->service()->disburseDraft($noRekening, ['tgl' => '2026-12-22'], 20025);
+
+        $first = $this->service()->payInstallment($noRekening, 10000, 1000, 0, '2026-12-23', 20025);
+        $second = $this->service()->payInstallment($noRekening, 10000, 1000, 0, '2026-12-24', 20025);
+
+        $this->assertSame(1, (int) $first->angsuran_ke);
+        $this->assertSame(2, (int) $second->angsuran_ke);
+        $this->assertEquals(980000, (float) Kredit::find($noRekening)->pokok_saldo_akhir);
+
+        $detail = $this->service()->detail($noRekening);
+        $this->assertSame(2, $detail['angsuran_terakhir']);
+        $this->assertCount(100, $detail['jadwal']);
+        $this->assertSame(3, $detail['trans']->total()); // realisasi + 2 angsuran, tanpa baris jadwal
+        $this->assertFalse($detail['trans']->getCollection()->contains('my_kode_trans', 200));
     }
 
     public function test_angsuran_menulis_kretrans_mengurangi_saldo_dan_membuat_jurnal_tiga_baris(): void

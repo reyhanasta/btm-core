@@ -1,5 +1,12 @@
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { Banknote, CircleAlert, Printer, Search, X } from 'lucide-react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import {
+    Banknote,
+    CheckCircle2,
+    CircleAlert,
+    Printer,
+    Search,
+    X,
+} from 'lucide-react';
 import { useMemo, useState, type FormEvent } from 'react';
 import {
     FormError,
@@ -8,6 +15,7 @@ import {
     btnSecondary,
     inputClass,
 } from '@/components/btm';
+import ConfirmDialog from '@/components/confirm-dialog';
 import {
     Dialog,
     DialogContent,
@@ -23,15 +31,28 @@ type Kredit = {
     kode_integrasi: string;
     type_kredit: string;
     jml_pinjaman: string | number;
+    jml_mark_up: string | number | null;
     pokok_saldo_akhir: string | number;
     suku_bunga_per_tahun: string | number;
     jml_angsuran: number;
     periode_angsuran: number;
+    satuan_waktu_angsuran: string | null;
+    verifikasi: string | null;
+    perc_denda: string | number | null;
     tgl_realisasi: string | null;
     tgl_jatuh_tempo: string | null;
     tgl_lunas: string | null;
     status: number;
     nasabah?: { nasabah_id: string; nama_nasabah: string } | null;
+};
+
+type Jadwal = {
+    kretrans_id: number;
+    tgl_trans: string | null;
+    angsuran_ke: number | null;
+    pokok: string | number;
+    bunga: string | number;
+    keterangan: string | null;
 };
 
 type Trans = {
@@ -49,6 +70,7 @@ type Trans = {
 
 const KODE_KRE: Record<string, string> = {
     '100': 'Pencairan Tunai',
+    '201': 'Tagihan Angsuran',
     '300': 'Angsuran Tunai',
 };
 
@@ -75,11 +97,13 @@ function FieldErrorLine({ message }: { message: string }) {
 export default function KreditShow({
     kredit,
     trans,
+    jadwal,
     integrasi,
     angsuran_terakhir,
 }: {
     kredit: Kredit;
     trans: Paginated<Trans>;
+    jadwal: Jadwal[];
     integrasi: { kode_integrasi: string; deskripsi_integrasi: string } | null;
     angsuran_terakhir: number;
 }) {
@@ -92,7 +116,11 @@ export default function KreditShow({
         ? Object.keys(pageErrors).length > 0
         : false;
 
-    const aktif = Number(kredit.status) === 1;
+    const status = Number(kredit.status);
+    const aktif = status === 1;
+    const draft = status === 0;
+    const menungguVerifikasi = draft && (kredit.verifikasi ?? '') === '0';
+    const isDaily = kredit.satuan_waktu_angsuran === 'H';
     const plafon = Number(kredit.jml_pinjaman ?? 0);
     const sisaPokok = Number(kredit.pokok_saldo_akhir ?? 0);
     const pokokTerbayar = Math.max(0, plafon - sisaPokok);
@@ -101,13 +129,15 @@ export default function KreditShow({
             ? Math.min(100, Math.max(0, (pokokTerbayar / plafon) * 100))
             : 0;
     const marginRate = Number(kredit.suku_bunga_per_tahun ?? 0);
+    const markupTotal = Number(kredit.jml_mark_up ?? 0);
 
     const [search, setSearch] = useState('');
     const [activeFilter, setActiveFilter] = useState<Filter>('Semua');
-    const [paymentOpen, setPaymentOpen] = useState(hasPageErrors);
+    const [paymentOpen, setPaymentOpen] = useState(hasPageErrors && aktif);
     const [pokokError, setPokokError] = useState<string | null>(null);
+    const [confirmRealisasiOpen, setConfirmRealisasiOpen] = useState(false);
 
-    const form = useForm({ pokok: '', bunga: '0', denda: '0' });
+    const form = useForm({ pokok: '', bunga: '0' });
     const errors = form.errors as Record<string, string>;
 
     const filteredTrans = useMemo(() => {
@@ -130,9 +160,11 @@ export default function KreditShow({
 
     const sumPokok = Math.max(0, Number(form.data.pokok) || 0);
     const sumBunga = Math.max(0, Number(form.data.bunga) || 0);
-    const sumDenda = Math.max(0, Number(form.data.denda) || 0);
-    const sumTotal = sumPokok + sumBunga + sumDenda;
+    const sumTotal = sumPokok + sumBunga;
     const nextKe = angsuran_terakhir + 1;
+    const nextJadwal = jadwal.find(
+        (item) => Number(item.angsuran_ke) === nextKe,
+    );
 
     const openPayment = () => {
         if (!aktif) {
@@ -140,9 +172,33 @@ export default function KreditShow({
         }
 
         form.clearErrors();
-        form.setData({ pokok: '', bunga: '0', denda: '0' });
+        form.setData({
+            pokok: nextJadwal
+                ? String(Math.round(Number(nextJadwal.pokok)))
+                : '',
+            bunga: nextJadwal
+                ? String(Math.round(Number(nextJadwal.bunga)))
+                : '0',
+        });
         setPokokError(null);
         setPaymentOpen(true);
+    };
+
+    const openRealisasi = () => {
+        if (!draft || menungguVerifikasi) {
+            return;
+        }
+
+        setConfirmRealisasiOpen(true);
+    };
+
+    const submitRealisasi = () => {
+        setConfirmRealisasiOpen(false);
+        router.post(
+            `/kredit/${kredit.no_rekening}/realisasi`,
+            {},
+            { preserveScroll: true },
+        );
     };
 
     const closePayment = () => {
@@ -200,7 +256,9 @@ export default function KreditShow({
                                     'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold',
                                     aktif
                                         ? 'border-primary/30 bg-primary/15 text-primary'
-                                        : 'border-border bg-muted text-muted-foreground',
+                                        : draft
+                                          ? 'border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-400'
+                                          : 'border-border bg-muted text-muted-foreground',
                                 )}
                             >
                                 <span
@@ -208,10 +266,18 @@ export default function KreditShow({
                                         'size-1.5 rounded-full',
                                         aktif
                                             ? 'bg-primary'
-                                            : 'bg-muted-foreground',
+                                            : draft
+                                              ? 'bg-amber-500'
+                                              : 'bg-muted-foreground',
                                     )}
                                 />
-                                {aktif ? 'Aktif' : 'Lunas'}
+                                {draft
+                                    ? menungguVerifikasi
+                                        ? 'Draft · Menunggu Verifikasi'
+                                        : 'Draft · Siap Realisasi'
+                                    : aktif
+                                      ? 'Aktif'
+                                      : 'Lunas'}
                             </span>
                         </div>
                         <p className="mt-1 truncate text-xs text-muted-foreground sm:text-sm">
@@ -235,6 +301,25 @@ export default function KreditShow({
                             <Printer className="size-4 text-muted-foreground" />
                             Cetak Jadwal
                         </button>
+                        {canTransact && draft ? (
+                            <button
+                                type="button"
+                                onClick={openRealisasi}
+                                disabled={menungguVerifikasi}
+                                title={
+                                    menungguVerifikasi
+                                        ? 'Menunggu verifikasi admin'
+                                        : undefined
+                                }
+                                className={cn(
+                                    btnPrimary,
+                                    'gap-2 px-4 py-2 text-xs font-semibold shadow-sm transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm',
+                                )}
+                            >
+                                <CheckCircle2 className="size-4" />
+                                Realisasi
+                            </button>
+                        ) : null}
                         {canTransact ? (
                             <button
                                 type="button"
@@ -251,6 +336,15 @@ export default function KreditShow({
                         ) : null}
                     </div>
                 </div>
+
+                <FormError error={pageErrors?.btm} />
+
+                {menungguVerifikasi ? (
+                    <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-300">
+                        Draft pembiayaan menunggu verifikasi admin sebelum dapat
+                        direalisasikan.
+                    </p>
+                ) : null}
 
                 <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     <div className="flex flex-col justify-between rounded-xl border border-border bg-card p-5 shadow-xs">
@@ -301,11 +395,14 @@ export default function KreditShow({
                             <p className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
                                 Ke-{angsuran_terakhir}
                                 <span className="ml-1 text-sm font-normal text-muted-foreground">
-                                    / {kredit.jml_angsuran} bulan
+                                    / {kredit.jml_angsuran}{' '}
+                                    {isDaily ? 'hari' : 'bulan'}
                                 </span>
                             </p>
                             <p className="mt-1 text-[11px] text-muted-foreground">
-                                Margin {marginRate.toFixed(2)}% / tahun
+                                {isDaily
+                                    ? `Mark-up ${rupiah(markupTotal)}`
+                                    : `Margin ${marginRate.toFixed(2)}% / tahun`}
                             </p>
                         </div>
                     </div>
@@ -367,10 +464,18 @@ export default function KreditShow({
                                     'font-semibold',
                                     aktif
                                         ? 'text-primary'
-                                        : 'text-muted-foreground',
+                                        : draft
+                                          ? 'text-amber-700 dark:text-amber-400'
+                                          : 'text-muted-foreground',
                                 )}
                             >
-                                {aktif ? 'Aktif' : 'Lunas'}
+                                {draft
+                                    ? menungguVerifikasi
+                                        ? 'Draft · Menunggu Verifikasi'
+                                        : 'Draft · Siap Realisasi'
+                                    : aktif
+                                      ? 'Aktif'
+                                      : 'Lunas'}
                             </span>
                         </div>
                         <div>
@@ -383,10 +488,12 @@ export default function KreditShow({
                         </div>
                         <div>
                             <span className="mb-1 block text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
-                                Margin / tahun
+                                {isDaily ? 'Mark-up' : 'Margin / tahun'}
                             </span>
                             <span className="font-medium text-foreground tabular-nums">
-                                {marginRate.toFixed(2)}%
+                                {isDaily
+                                    ? rupiah(markupTotal)
+                                    : `${marginRate.toFixed(2)}%`}
                             </span>
                         </div>
                         <div>
@@ -394,8 +501,17 @@ export default function KreditShow({
                                 Tenor
                             </span>
                             <span className="font-medium text-foreground tabular-nums">
-                                {kredit.jml_angsuran} ×{' '}
-                                {kredit.periode_angsuran} bulan
+                                {isDaily
+                                    ? `${kredit.jml_angsuran} hari (angsuran harian)`
+                                    : `${kredit.jml_angsuran} × ${kredit.periode_angsuran} bulan`}
+                            </span>
+                        </div>
+                        <div>
+                            <span className="mb-1 block text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+                                Denda Keterlambatan
+                            </span>
+                            <span className="font-medium text-foreground">
+                                Tidak ada (0%)
                             </span>
                         </div>
                         <div>
@@ -416,6 +532,79 @@ export default function KreditShow({
                         </div>
                     </div>
                 </section>
+
+                {jadwal.length > 0 ? (
+                    <section className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+                        <div className="flex flex-col gap-1 border-b border-border px-5 py-4">
+                            <h2 className="text-base font-semibold tracking-tight text-foreground">
+                                Jadwal Angsuran Harian ({jadwal.length} hari)
+                            </h2>
+                            <p className="text-xs text-muted-foreground">
+                                Metode pembayaran 100 hari. Total pokok dan
+                                margin flat dijadwalkan harian sesuai pola IBS.
+                            </p>
+                        </div>
+                        <div className="custom-scrollbar max-h-96 overflow-auto">
+                            <table className="w-full border-collapse text-left text-xs sm:text-sm">
+                                <thead className="sticky top-0 bg-muted/90 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase backdrop-blur">
+                                    <tr>
+                                        <th scope="col" className="px-5 py-3">
+                                            Hari Ke
+                                        </th>
+                                        <th scope="col" className="px-4 py-3">
+                                            Tanggal
+                                        </th>
+                                        <th
+                                            scope="col"
+                                            className="px-4 py-3 text-right"
+                                        >
+                                            Pokok
+                                        </th>
+                                        <th
+                                            scope="col"
+                                            className="px-4 py-3 text-right"
+                                        >
+                                            Margin
+                                        </th>
+                                        <th
+                                            scope="col"
+                                            className="px-5 py-3 text-right"
+                                        >
+                                            Total
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-border/80">
+                                    {jadwal.map((item) => (
+                                        <tr
+                                            key={item.kretrans_id}
+                                            className="hover:bg-muted/30"
+                                        >
+                                            <td className="px-5 py-2 font-mono text-foreground/80 tabular-nums">
+                                                {item.angsuran_ke ?? '-'}
+                                            </td>
+                                            <td className="px-4 py-2 whitespace-nowrap text-foreground/80">
+                                                {tanggal(item.tgl_trans)}
+                                            </td>
+                                            <td className="px-4 py-2 text-right font-mono tabular-nums">
+                                                {rupiah(item.pokok)}
+                                            </td>
+                                            <td className="px-4 py-2 text-right font-mono text-muted-foreground tabular-nums">
+                                                {rupiah(item.bunga)}
+                                            </td>
+                                            <td className="px-5 py-2 text-right font-mono font-medium tabular-nums">
+                                                {rupiah(
+                                                    Number(item.pokok) +
+                                                        Number(item.bunga),
+                                                )}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                ) : null}
 
                 <section className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
                     <div className="flex flex-col gap-4 border-b border-border px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
@@ -720,7 +909,7 @@ export default function KreditShow({
                             ) : null}
                         </div>
 
-                        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                        <div className="grid grid-cols-1 gap-3.5">
                             <div>
                                 <label
                                     htmlFor="payment-bunga"
@@ -758,44 +947,6 @@ export default function KreditShow({
                                     <FieldErrorLine message={errors.bunga} />
                                 ) : null}
                             </div>
-
-                            <div>
-                                <label
-                                    htmlFor="payment-denda"
-                                    className="mb-1.5 block text-xs font-medium text-foreground"
-                                >
-                                    Denda
-                                </label>
-                                <div className="relative">
-                                    <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 font-mono text-xs text-muted-foreground">
-                                        Rp
-                                    </span>
-                                    <input
-                                        id="payment-denda"
-                                        type="number"
-                                        min={0}
-                                        step={0.01}
-                                        inputMode="decimal"
-                                        value={form.data.denda}
-                                        onChange={(event) => {
-                                            form.setData(
-                                                'denda',
-                                                event.target.value,
-                                            );
-                                            form.clearErrors('denda');
-                                        }}
-                                        aria-invalid={Boolean(errors.denda)}
-                                        placeholder="0"
-                                        className={cn(
-                                            controlClass,
-                                            'py-2.5 pr-3.5 pl-10 font-mono tabular-nums',
-                                        )}
-                                    />
-                                </div>
-                                {errors.denda ? (
-                                    <FieldErrorLine message={errors.denda} />
-                                ) : null}
-                            </div>
                         </div>
 
                         <div className="space-y-2 rounded-xl border border-border bg-muted/40 p-4 text-xs sm:text-sm">
@@ -811,12 +962,6 @@ export default function KreditShow({
                                     {rupiah(sumBunga)}
                                 </span>
                             </div>
-                            <div className="flex items-center justify-between text-muted-foreground">
-                                <span>Denda</span>
-                                <span className="font-mono text-foreground/80 tabular-nums">
-                                    {rupiah(sumDenda)}
-                                </span>
-                            </div>
                             <div className="my-1 h-px bg-border" />
                             <div className="flex items-center justify-between pt-0.5">
                                 <span className="font-semibold text-foreground">
@@ -826,6 +971,9 @@ export default function KreditShow({
                                     {rupiah(sumTotal)}
                                 </span>
                             </div>
+                            <p className="pt-1 text-[11px] text-muted-foreground">
+                                Tanpa denda keterlambatan.
+                            </p>
                         </div>
 
                         <div className="flex items-center justify-end gap-2.5 pt-1">
@@ -852,6 +1000,22 @@ export default function KreditShow({
                     </form>
                 </DialogContent>
             </Dialog>
+
+            <ConfirmDialog
+                open={confirmRealisasiOpen}
+                onOpenChange={setConfirmRealisasiOpen}
+                title="Realisasi Pembiayaan"
+                description={
+                    <>
+                        Realisasi pencairan tunai{' '}
+                        <span className="font-mono">{kredit.no_rekening}</span>{' '}
+                        sebesar {rupiah(plafon)}? Jurnal pencairan dan jadwal
+                        angsuran harian akan dibuat.
+                    </>
+                }
+                confirmLabel="Realisasi"
+                onConfirm={submitRealisasi}
+            />
         </>
     );
 }

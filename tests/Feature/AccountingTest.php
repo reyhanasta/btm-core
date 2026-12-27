@@ -10,6 +10,7 @@ use App\Services\AccountingPeriodService;
 use App\Services\LoanService;
 use App\Services\ManualJournalService;
 use App\Services\SavingsService;
+use App\Services\VerificationService;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
@@ -522,14 +523,16 @@ class AccountingTest extends LegacyTestCase
         }
 
         try {
-            $this->app->make(LoanService::class)->disburse([
+            $loans = $this->app->make(LoanService::class);
+            $draft = $loans->createDraft([
                 'nasabah_id' => '000001',
                 'jml_pinjaman' => 500000,
-                'jml_angsuran' => 5,
-                'suku_bunga' => 12,
+                'jml_angsuran' => 100,
+                'jml_mark_up' => 50000,
                 'kode_integrasi' => '001',
-                'tgl' => $lockDate,
             ], 20025);
+            app(VerificationService::class)->verifyKredit($draft->no_rekening, 1);
+            $loans->disburseDraft($draft->no_rekening, ['tgl' => $lockDate], 20025);
             $this->fail('Seharusnya ditolak karena periode terkunci.');
         } catch (BtmException $e) {
             $this->assertStringContainsString('tutup buku', $e->getMessage());

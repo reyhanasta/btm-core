@@ -203,13 +203,12 @@ class VerificationTest extends LegacyTestCase
         }
 
         try {
-            app(LoanService::class)->disburse([
+            app(LoanService::class)->createDraft([
                 'nasabah_id' => '000001',
                 'jml_pinjaman' => 500000,
-                'jml_angsuran' => 5,
-                'suku_bunga' => 12,
+                'jml_angsuran' => 100,
+                'jml_mark_up' => 50000,
                 'kode_integrasi' => '001',
-                'tgl' => self::TGL,
             ], 20025);
             $this->fail('Seharusnya ditolak karena nasabah belum diverifikasi.');
         } catch (BtmException $e) {
@@ -226,16 +225,21 @@ class VerificationTest extends LegacyTestCase
         $rek = $this->savingsWithSettings()->open('000001', 0, self::TGL, 20025, '100');
         $this->assertSame('06-100-000002', $rek->no_rekening);
 
-        $kredit = app(LoanService::class)->disburse([
+        $draft = app(LoanService::class)->createDraft([
             'nasabah_id' => '000001',
             'jml_pinjaman' => 500000,
-            'jml_angsuran' => 5,
-            'suku_bunga' => 12,
+            'jml_angsuran' => 100,
+            'jml_mark_up' => 50000,
             'kode_integrasi' => '001',
-            'tgl' => self::TGL,
         ], 20025);
+        $this->assertSame('06-001-000002', $draft->no_rekening);
+        $this->assertSame('0', (string) $draft->verifikasi);
+
+        app(VerificationService::class)->verifyKredit($draft->no_rekening, 1);
+        $kredit = app(LoanService::class)->disburseDraft($draft->no_rekening, ['tgl' => self::TGL], 20025);
         $this->assertSame('06-001-000002', $kredit->no_rekening);
         $this->assertSame('1', (string) $kredit->verifikasi);
+        $this->assertSame(1, (int) $kredit->status);
     }
 
     public function test_verifier_cannot_verify_record_created_by_same_user(): void
