@@ -18,10 +18,9 @@ use Tests\LegacyTestCase;
 
 class AccountingTest extends LegacyTestCase
 {
-    private function user(string $role, int $legacyId = 1): User
+    private function user(string $role): User
     {
         $user = User::factory()->create([
-            'legacy_user_id' => $legacyId,
             'email_verified_at' => now(),
         ]);
 
@@ -109,7 +108,7 @@ class AccountingTest extends LegacyTestCase
         $this->post('/gl/jurnal', [])->assertRedirect(route('login'));
         $this->get('/gl/tutup-buku')->assertRedirect(route('login'));
 
-        $teller = $this->user('teller', 20025);
+        $teller = $this->user('teller');
         $this->actingAs($teller)->get('/gl/perkiraan')->assertForbidden();
         $this->actingAs($teller)->get('/gl/perkiraan/create')->assertForbidden();
         $this->actingAs($teller)->post('/gl/perkiraan', [])->assertForbidden();
@@ -128,7 +127,7 @@ class AccountingTest extends LegacyTestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('gl/laba-rugi'));
 
-        $akuntansi = $this->user('akuntansi', -3070);
+        $akuntansi = $this->user('akuntansi');
         $this->actingAs($akuntansi)->get('/gl/perkiraan')->assertOk();
         $this->actingAs($akuntansi)->get('/gl/jurnal/create')->assertOk();
         $this->actingAs($akuntansi)->get('/gl/tutup-buku')->assertOk();
@@ -136,7 +135,7 @@ class AccountingTest extends LegacyTestCase
 
     public function test_admin_melihat_dan_mencari_coa(): void
     {
-        $admin = $this->user('admin', 1);
+        $admin = $this->user('admin');
 
         $this->actingAs($admin)->get('/gl/perkiraan')
             ->assertOk()
@@ -154,7 +153,7 @@ class AccountingTest extends LegacyTestCase
 
     public function test_coa_crud_dan_validasi_hierarki(): void
     {
-        $admin = $this->user('admin', 1);
+        $admin = $this->user('admin');
 
         $this->actingAs($admin)->post('/gl/perkiraan', [
             'kode_perk' => '5',
@@ -250,7 +249,7 @@ class AccountingTest extends LegacyTestCase
 
     public function test_coa_guard_ubah_tipe_dan_hapus_akun_terpakai(): void
     {
-        $admin = $this->user('admin', 1);
+        $admin = $this->user('admin');
         $this->actingAs($admin);
 
         $this->app->make(ManualJournalService::class)->post($this->journalLines([
@@ -296,7 +295,7 @@ class AccountingTest extends LegacyTestCase
 
     public function test_akuntansi_memposting_jurnal_manual_dan_masuk_jurnal_umum(): void
     {
-        $akuntansi = $this->user('akuntansi', -3070);
+        $akuntansi = $this->user('akuntansi');
         $today = date('Y-m-d');
 
         $this->actingAs($akuntansi)->get('/gl/jurnal/create')
@@ -325,7 +324,7 @@ class AccountingTest extends LegacyTestCase
         $this->assertSame('JU-001', $master->no_bukti);
         $this->assertSame($today, $master->tgl_trans);
         $this->assertSame('Setoran modal awal', $master->uraian);
-        $this->assertSame(-3070, (int) $master->userid);
+        $this->assertSame(20025, (int) $master->userid);
 
         $details = DB::connection('legacy')->table('transaksi_detail')->where('master_id', $master->trans_id)->orderBy('trans_id')->get();
         $this->assertCount(2, $details);
@@ -349,7 +348,7 @@ class AccountingTest extends LegacyTestCase
 
     public function test_validasi_jurnal_manual_menolak_input_tidak_valid_tanpa_menulis(): void
     {
-        $akuntansi = $this->user('akuntansi', -3070);
+        $akuntansi = $this->user('akuntansi');
         $today = date('Y-m-d');
 
         $this->addAccount('9', '0', 'AKUN GRUP UJI', 'HARTA', 'G', 'D');
@@ -428,7 +427,7 @@ class AccountingTest extends LegacyTestCase
         $this->addAccount('501', '5', 'BIAYA OPERASIONAL', 'BIAYA', 'G', 'D');
         $this->addAccount('50101', '501', 'BIAYA ATK', 'BIAYA', 'D', 'D');
 
-        $admin = $this->user('admin', 1);
+        $admin = $this->user('admin');
         $this->actingAs($admin);
         $service = $this->app->make(ManualJournalService::class);
 
@@ -463,7 +462,7 @@ class AccountingTest extends LegacyTestCase
 
     public function test_kunci_periode_menolak_jurnal_manual_tabungan_dan_pembiayaan(): void
     {
-        $admin = $this->user('admin', 1);
+        $admin = $this->user('admin');
         $lockDate = '2026-12-19';
         $today = date('Y-m-d');
 
@@ -549,7 +548,7 @@ class AccountingTest extends LegacyTestCase
         $this->addAccount('50101', '501', 'BIAYA ATK', 'BIAYA', 'D', 'D');
 
         $this->withSettings(['ACC_KODE_PERK_LABA_TAHUN_LALU' => '30104']);
-        $admin = $this->user('admin', 1);
+        $admin = $this->user('admin');
         $this->actingAs($admin);
         $today = date('Y-m-d');
 

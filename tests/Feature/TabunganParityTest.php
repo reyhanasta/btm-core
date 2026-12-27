@@ -58,10 +58,9 @@ class TabunganParityTest extends LegacyTestCase
             ->update(['kode_perk_pend_adm' => $kode]);
     }
 
-    private function user(?int $legacyId = 20025, string $role = 'teller'): User
+    private function user(string $role = 'teller'): User
     {
         $user = User::factory()->create([
-            'legacy_user_id' => $legacyId,
             'email_verified_at' => now(),
         ]);
         $user->assignRole(Role::findOrCreate($role, 'web'));
@@ -89,13 +88,13 @@ class TabunganParityTest extends LegacyTestCase
         $this->assertSame('001', (string) $rek->kode_group2);
         $this->assertSame('001', (string) $rek->kode_group3);
         $this->assertEquals(0, (float) $rek->adm_per_bln);
-        $this->assertNull($rek->userid);
+        $this->assertSame(20025, (int) $rek->userid);
     }
 
     public function test_buka_rekening_dengan_setoran_awal_mencatat_audit_dan_konfirmasi_kuitansi(): void
     {
         $this->setAdmAccount('40108');
-        $user = $this->user(20025, 'teller');
+        $user = $this->user('teller');
 
         $response = $this->actingAs($user)->post('/tabungan', [
             'nasabah_id' => '000001',
@@ -135,7 +134,7 @@ class TabunganParityTest extends LegacyTestCase
 
     public function test_buka_rekening_tanpa_setoran_awal_tidak_mengirim_kuitansi(): void
     {
-        $user = $this->user(20025, 'teller');
+        $user = $this->user('teller');
 
         $response = $this->actingAs($user)->post('/tabungan', [
             'nasabah_id' => '000001',
@@ -431,20 +430,9 @@ class TabunganParityTest extends LegacyTestCase
         $this->assertSame(0, DB::connection('legacy')->table('tabtrans')->count());
     }
 
-    public function test_user_tanpa_legacy_user_id_ditolak(): void
-    {
-        $user = $this->user(null, 'teller');
-
-        $this->actingAs($user)
-            ->post('/tabungan/06-100-000001/setoran', ['nominal' => 10000])
-            ->assertForbidden();
-
-        $this->assertSame(0, DB::connection('legacy')->table('tabtrans')->count());
-    }
-
     public function test_request_id_sama_tidak_menghasilkan_transaksi_ganda(): void
     {
-        $user = $this->user(20025, 'teller');
+        $user = $this->user('teller');
 
         $this->actingAs($user)
             ->post('/tabungan/06-100-000001/setoran', [
@@ -470,7 +458,7 @@ class TabunganParityTest extends LegacyTestCase
 
     public function test_request_id_boleh_dipakai_ulang_setelah_transaksi_gagal(): void
     {
-        $user = $this->user(20025, 'teller');
+        $user = $this->user('teller');
 
         $this->actingAs($user)
             ->from('/tabungan/06-100-000001')
@@ -494,7 +482,7 @@ class TabunganParityTest extends LegacyTestCase
 
     public function test_filter_tanggal_mutasi_rekening(): void
     {
-        $user = $this->user(20025, 'teller');
+        $user = $this->user('teller');
         $service = $this->serviceWithSettings();
         $service->depositCash(self::REK, 10000, '2026-12-18', 20025);
         $service->depositCash(self::REK, 20000, self::TGL, 20025);
@@ -512,7 +500,7 @@ class TabunganParityTest extends LegacyTestCase
 
     public function test_filter_tanggal_mutasi_default_awal_tahun_sampai_hari_ini(): void
     {
-        $user = $this->user(20025, 'teller');
+        $user = $this->user('teller');
         $service = $this->serviceWithSettings();
         $service->depositCash(self::REK, 10000, (date('Y') - 1).'-12-31', 20025);
         $service->depositCash(self::REK, 20000, date('Y').'-01-01', 20025);

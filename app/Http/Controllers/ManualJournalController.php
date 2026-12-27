@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\BtmException;
 use App\Legacy\IbsSettings;
+use App\Legacy\LegacyUsers;
 use App\Services\ManualJournalService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,7 +45,7 @@ class ManualJournalController extends Controller
         ]);
 
         try {
-            $masterId = $this->service->post($data, $this->legacyUserId());
+            $masterId = $this->service->post($data, LegacyUsers::TELLER_USER_ID);
         } catch (BtmException $e) {
             return back()->withErrors(['btm' => $e->getMessage()])->withInput();
         }
@@ -55,10 +56,5 @@ class ManualJournalController extends Controller
             'dari' => $data['tanggal'],
             'sampai' => $data['tanggal'],
         ]);
-    }
-
-    private function legacyUserId(): int
-    {
-        return (int) (auth()->user()?->legacy_user_id ?? 1);
     }
 }

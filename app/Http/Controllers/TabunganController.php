@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\BtmException;
+use App\Legacy\LegacyUsers;
 use App\Services\LedgerService;
 use App\Services\SavingsService;
 use App\Services\SavingsStatementPdf;
@@ -83,7 +84,7 @@ class TabunganController extends Controller
             'request_id' => ['nullable', 'string', 'max:64'],
         ]);
 
-        $userId = $this->legacyUserId();
+        $userId = LegacyUsers::TELLER_USER_ID;
         $initialDeposit = round((float) ($data['setoran_awal'] ?? 0), 2);
 
         try {
@@ -211,7 +212,7 @@ class TabunganController extends Controller
     {
         $data = $request->validate($this->transactionRules());
 
-        $userId = $this->legacyUserId();
+        $userId = LegacyUsers::TELLER_USER_ID;
 
         try {
             $audit = $this->audit->start(
@@ -256,7 +257,7 @@ class TabunganController extends Controller
     {
         $data = $request->validate($this->transactionRules());
 
-        $userId = $this->legacyUserId();
+        $userId = LegacyUsers::TELLER_USER_ID;
 
         try {
             $audit = $this->audit->start(
@@ -309,7 +310,7 @@ class TabunganController extends Controller
             'request_id' => ['nullable', 'string', 'max:64'],
         ]);
 
-        $userId = $this->legacyUserId();
+        $userId = LegacyUsers::TELLER_USER_ID;
 
         try {
             $audit = $this->audit->start(
@@ -371,16 +372,5 @@ class TabunganController extends Controller
             'kuitansi' => ['nullable', 'string', 'max:20'],
             'request_id' => ['nullable', 'string', 'max:64'],
         ];
-    }
-
-    private function legacyUserId(): int
-    {
-        $legacyId = auth()->user()?->legacy_user_id;
-
-        if ($legacyId === null) {
-            abort(403, 'Akun belum dipetakan ke user legacy IBS (legacy_user_id).');
-        }
-
-        return (int) $legacyId;
     }
 }

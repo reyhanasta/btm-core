@@ -16,7 +16,6 @@ class DashboardTest extends LegacyTestCase
     private function user(): User
     {
         $user = User::factory()->create([
-            'legacy_user_id' => 20025,
             'email_verified_at' => now(),
         ]);
         $user->assignRole(Role::findOrCreate('teller', 'web'));

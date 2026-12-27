@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\BtmException;
+use App\Legacy\LegacyUsers;
 use App\Services\LoanService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -68,7 +69,7 @@ class KreditController extends Controller
                 'jml_angsuran' => (int) ($data['jml_angsuran'] ?? 100),
                 'jml_mark_up' => (float) ($data['jml_mark_up'] ?? 0),
                 'kode_integrasi' => $data['kode_integrasi'] ?? null,
-            ], $this->legacyUserId());
+            ], LegacyUsers::TELLER_USER_ID);
         } catch (BtmException $e) {
             return back()->withErrors(['btm' => $e->getMessage()])->withInput();
         }
@@ -88,7 +89,7 @@ class KreditController extends Controller
             $kredit = $this->service->disburseDraft($noRekening, [
                 'tgl' => $data['tgl'] ?? date('Y-m-d'),
                 'jam' => date('H:i:s'),
-            ], $this->legacyUserId());
+            ], LegacyUsers::TELLER_USER_ID);
         } catch (BtmException $e) {
             return back()->withErrors(['btm' => $e->getMessage()])->withInput();
         }
@@ -118,7 +119,7 @@ class KreditController extends Controller
                 (float) ($data['bunga'] ?? 0),
                 0,
                 date('Y-m-d'),
-                $this->legacyUserId(),
+                LegacyUsers::TELLER_USER_ID,
             );
         } catch (BtmException $e) {
             return back()->withErrors(['btm' => $e->getMessage()])->withInput();
@@ -148,10 +149,5 @@ class KreditController extends Controller
             ] : null,
             'openRealisasi' => $open,
         ];
-    }
-
-    private function legacyUserId(): int
-    {
-        return (int) (auth()->user()?->legacy_user_id ?? 1);
     }
 }

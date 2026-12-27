@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\BtmException;
+use App\Legacy\LegacyUsers;
 use App\Services\VerificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,7 +29,7 @@ class VerificationController extends Controller
     public function verifyNasabah(string $nasabah): RedirectResponse
     {
         try {
-            $row = $this->service->verifyNasabah($nasabah, $this->legacyUserId());
+            $row = $this->service->verifyNasabah($nasabah, LegacyUsers::TELLER_USER_ID);
         } catch (BtmException $e) {
             return $this->failed($e);
         }
@@ -39,7 +40,7 @@ class VerificationController extends Controller
     public function verifyTabungan(string $noRekening): RedirectResponse
     {
         try {
-            $row = $this->service->verifyTabungan($noRekening, $this->legacyUserId());
+            $row = $this->service->verifyTabungan($noRekening, LegacyUsers::TELLER_USER_ID);
         } catch (BtmException $e) {
             return $this->failed($e);
         }
@@ -50,23 +51,12 @@ class VerificationController extends Controller
     public function verifyKredit(string $noRekening): RedirectResponse
     {
         try {
-            $row = $this->service->verifyKredit($noRekening, $this->legacyUserId());
+            $row = $this->service->verifyKredit($noRekening, LegacyUsers::TELLER_USER_ID);
         } catch (BtmException $e) {
             return $this->failed($e);
         }
 
         return $this->succeeded("Rekening pembiayaan {$row->no_rekening} berhasil diverifikasi.");
-    }
-
-    private function legacyUserId(): int
-    {
-        $legacyId = auth()->user()?->legacy_user_id;
-
-        if ($legacyId === null) {
-            abort(403, 'Akun belum dipetakan ke user legacy IBS (legacy_user_id).');
-        }
-
-        return (int) $legacyId;
     }
 
     private function succeeded(string $message): RedirectResponse

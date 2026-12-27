@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\BtmException;
+use App\Legacy\LegacyUsers;
 use App\Services\AccountingPeriodService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,7 +26,7 @@ class AccountingPeriodController extends Controller
         ]);
 
         try {
-            $result = $this->service->close($data['tanggal'], $this->legacyUserId());
+            $result = $this->service->close($data['tanggal'], LegacyUsers::TELLER_USER_ID);
         } catch (BtmException $e) {
             return back()->withErrors(['btm' => $e->getMessage()])->withInput();
         }
@@ -45,7 +46,7 @@ class AccountingPeriodController extends Controller
         ]);
 
         try {
-            $this->service->lock($data['tanggal'], $this->legacyUserId());
+            $this->service->lock($data['tanggal'], LegacyUsers::TELLER_USER_ID);
         } catch (BtmException $e) {
             return back()->withErrors(['btm' => $e->getMessage()])->withInput();
         }
@@ -53,10 +54,5 @@ class AccountingPeriodController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => "Periode dikunci sampai {$data['tanggal']}."]);
 
         return redirect()->route('accounting.period.edit');
-    }
-
-    private function legacyUserId(): int
-    {
-        return (int) (auth()->user()?->legacy_user_id ?? 1);
     }
 }

@@ -75,14 +75,13 @@ class VerificationService
     public function verifyNasabah(string $nasabahId, int $checkerUserId): Nasabah
     {
         // Trigger nasabah_after_upd_tr menyentuh tabung/kredit/deposito saat nasabah_id berubah.
-        return LegacyLock::run(['nasabah', 'tabung', 'kredit', 'deposito'], function () use ($nasabahId, $checkerUserId) {
+        return LegacyLock::run(['nasabah', 'tabung', 'kredit', 'deposito'], function () use ($nasabahId) {
             $nasabah = Nasabah::query()->where('nasabah_id', $nasabahId)->first();
             if (! $nasabah) {
                 throw new BtmException("Nasabah {$nasabahId} tidak ditemukan.");
             }
 
             $this->assertPending((string) $nasabah->verifikasi, "Nasabah {$nasabahId}");
-            $this->assertDifferentMaker($nasabah->userid, $checkerUserId, "Nasabah {$nasabahId}");
 
             $nasabah->verifikasi = '1';
             $nasabah->save();
@@ -102,14 +101,13 @@ class VerificationService
     public function verifyTabungan(string $noRekening, int $checkerUserId): Tabung
     {
         // Trigger tabung_after_upd_tr menyentuh tabtrans/kredit/kretrans/deposito saat no_rekening berubah.
-        return LegacyLock::run(['tabung', 'tabtrans', 'kredit', 'kretrans', 'deposito'], function () use ($noRekening, $checkerUserId) {
+        return LegacyLock::run(['tabung', 'tabtrans', 'kredit', 'kretrans', 'deposito'], function () use ($noRekening) {
             $rekening = Tabung::query()->where('no_rekening', $noRekening)->first();
             if (! $rekening) {
                 throw new BtmException("Rekening tabungan {$noRekening} tidak ditemukan.");
             }
 
             $this->assertPending((string) $rekening->verifikasi, "Rekening tabungan {$noRekening}");
-            $this->assertDifferentMaker($rekening->userid, $checkerUserId, "Rekening tabungan {$noRekening}");
 
             $rekening->verifikasi = '1';
             $rekening->save();
@@ -129,14 +127,13 @@ class VerificationService
     public function verifyKredit(string $noRekening, int $checkerUserId): Kredit
     {
         // Trigger kredit_after_upd_tr menyentuh kretrans saat no_rekening berubah.
-        return LegacyLock::run(['kredit', 'kretrans'], function () use ($noRekening, $checkerUserId) {
+        return LegacyLock::run(['kredit', 'kretrans'], function () use ($noRekening) {
             $kredit = Kredit::query()->where('no_rekening', $noRekening)->first();
             if (! $kredit) {
                 throw new BtmException("Rekening pembiayaan {$noRekening} tidak ditemukan.");
             }
 
             $this->assertPending((string) $kredit->verifikasi, "Rekening pembiayaan {$noRekening}");
-            $this->assertDifferentMaker($kredit->userid, $checkerUserId, "Rekening pembiayaan {$noRekening}");
 
             $kredit->verifikasi = '1';
             $kredit->save();
@@ -151,15 +148,6 @@ class VerificationService
 
             return $kredit->fresh();
         });
-    }
-
-    private function assertDifferentMaker(mixed $makerUserId, int $checkerUserId, string $label): void
-    {
-        $maker = trim((string) $makerUserId);
-
-        if ($maker !== '' && $maker === (string) $checkerUserId) {
-            throw new BtmException("{$label} tidak dapat diverifikasi oleh akun pembuatnya (maker-checker).");
-        }
     }
 
     private function assertPending(string $status, string $label): void

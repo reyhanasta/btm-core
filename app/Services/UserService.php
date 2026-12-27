@@ -12,7 +12,7 @@ use Spatie\Permission\Models\Role;
 class UserService
 {
     /**
-     * @return LengthAwarePaginator<int, array{id: int, name: string, email: string, legacy_user_id: int|null, is_active: bool, email_verified_at: string|null, roles: list<string>, created_at: string|null}>
+     * @return LengthAwarePaginator<int, array{id: int, name: string, email: string, is_active: bool, email_verified_at: string|null, roles: list<string>, created_at: string|null}>
      */
     public function paginate(string $search = '', ?string $role = null): LengthAwarePaginator
     {
@@ -28,14 +28,13 @@ class UserService
                 $query->whereHas('roles', fn ($roles) => $roles->where('name', $role));
             })
             ->orderBy('name')
-            ->select(['id', 'name', 'email', 'legacy_user_id', 'is_active', 'email_verified_at', 'created_at'])
+            ->select(['id', 'name', 'email', 'is_active', 'email_verified_at', 'created_at'])
             ->paginate(25)
             ->withQueryString()
             ->through(fn (User $user): array => [
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
-                'legacy_user_id' => $user->legacy_user_id,
                 'is_active' => (bool) $user->is_active,
                 'email_verified_at' => $user->email_verified_at?->toISOString(),
                 'roles' => array_values($user->getRoleNames()
@@ -67,7 +66,6 @@ class UserService
             'id' => $user->id,
             'name' => $user->name,
             'email' => $user->email,
-            'legacy_user_id' => $user->legacy_user_id,
             'is_active' => (bool) $user->is_active,
             'roles' => array_values($user->getRoleNames()
                 ->map(fn ($name): string => (string) $name)
@@ -85,7 +83,6 @@ class UserService
                 'name' => $data['name'],
                 'email' => $data['email'],
                 'password' => $data['password'],
-                'legacy_user_id' => $data['legacy_user_id'] ?? null,
                 'is_active' => (bool) ($data['is_active'] ?? true),
             ]);
 
@@ -108,9 +105,6 @@ class UserService
             $payload = [
                 'name' => $data['name'],
                 'email' => $data['email'],
-                'legacy_user_id' => array_key_exists('legacy_user_id', $data)
-                    ? $data['legacy_user_id']
-                    : $user->legacy_user_id,
                 'is_active' => (bool) ($data['is_active'] ?? $user->is_active),
             ];
 
