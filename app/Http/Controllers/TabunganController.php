@@ -154,11 +154,14 @@ class TabunganController extends Controller
             'sampai' => ['nullable', 'date'],
         ]);
 
+        $dari = trim((string) $request->query('dari', ''));
+        $sampai = trim((string) $request->query('sampai', ''));
+
         try {
             $data = $this->service->detail(
                 $noRekening,
-                (string) $request->query('dari', ''),
-                (string) $request->query('sampai', ''),
+                $dari !== '' ? $dari : date('Y-01-01'),
+                $sampai !== '' ? $sampai : date('Y-m-d'),
             );
         } catch (BtmException $e) {
             return back()->withErrors(['btm' => $e->getMessage()]);

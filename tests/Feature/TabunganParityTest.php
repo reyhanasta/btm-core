@@ -509,4 +509,21 @@ class TabunganParityTest extends LegacyTestCase
                 ->where('filters.dari', '2026-12-19')
                 ->where('filters.sampai', '2026-12-19'));
     }
+
+    public function test_filter_tanggal_mutasi_default_awal_tahun_sampai_hari_ini(): void
+    {
+        $user = $this->user(20025, 'teller');
+        $service = $this->serviceWithSettings();
+        $service->depositCash(self::REK, 10000, (date('Y') - 1).'-12-31', 20025);
+        $service->depositCash(self::REK, 20000, date('Y').'-01-01', 20025);
+
+        $this->actingAs($user)
+            ->get('/tabungan/06-100-000001')
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('tabungan/show')
+                ->where('mutasi.total', 1)
+                ->where('filters.dari', date('Y').'-01-01')
+                ->where('filters.sampai', date('Y-m-d')));
+    }
 }
