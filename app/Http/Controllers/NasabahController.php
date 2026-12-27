@@ -20,13 +20,18 @@ class NasabahController extends Controller
         return Inertia::render('nasabah/index', [
             'items' => $this->service->paginate($search),
             'q' => $search,
+            'refs' => $this->service->references(),
+            'openCreateSheet' => false,
         ]);
     }
 
     public function create(): Response
     {
-        return Inertia::render('nasabah/create', [
+        return Inertia::render('nasabah/index', [
+            'items' => $this->service->paginate(),
+            'q' => '',
             'refs' => $this->service->references(),
+            'openCreateSheet' => true,
         ]);
     }
 
@@ -41,6 +46,10 @@ class NasabahController extends Controller
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Nasabah {$nasabah->nasabah_id} — {$nasabah->nama_nasabah} berhasil dibuat."]);
+
+        if ($request->input('redirect_to') === 'index') {
+            return redirect()->route('nasabah.index');
+        }
 
         return redirect()->route('nasabah.show', $nasabah->nasabah_id);
     }

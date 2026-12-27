@@ -44,7 +44,8 @@ class WebPagesTest extends LegacyTestCase
         $this->actingAs($user)->get('/nasabah')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('nasabah/index')
-                ->where('items.data.0.nasabah_id', '000001'));
+                ->where('items.data.0.nasabah_id', '000001')
+                ->where('openCreateSheet', false));
 
         $this->actingAs($user)->get('/nasabah/000001')
             ->assertOk()
@@ -64,7 +65,11 @@ class WebPagesTest extends LegacyTestCase
 
         $this->actingAs($user)->get('/kredit')
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->component('kredit/index'));
+            ->assertInertia(fn (Assert $page) => $page->component('kredit/index')
+                ->where('stats.active_count', 1)
+                ->where('openRealisasi', false)
+                ->has('initialCustomers', 1)
+                ->has('integrasi', 1));
 
         $this->actingAs($user)->get('/kredit/06-001-000001')
             ->assertOk()
@@ -93,7 +98,9 @@ class WebPagesTest extends LegacyTestCase
         $admin = $this->user('admin', 1);
         $this->actingAs($admin)->get('/nasabah/create')
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->component('nasabah/create'));
+            ->assertInertia(fn (Assert $page) => $page->component('nasabah/index')
+                ->where('openCreateSheet', true)
+                ->has('refs.identitas'));
         $this->actingAs($admin)->get('/nasabah/000001/edit')->assertOk();
 
         $this->actingAs($admin)->post('/nasabah', [
@@ -105,6 +112,54 @@ class WebPagesTest extends LegacyTestCase
         $row = DB::connection('legacy')->table('nasabah')->where('nasabah_id', '000002')->first();
         $this->assertNotNull($row);
         $this->assertSame('NASABAH BARU', $row->nama_nasabah);
+    }
+
+    public function test_simpan_nasabah_dari_sheet_kembali_ke_daftar(): void
+    {
+        $admin = $this->user('admin', 1);
+
+        $this->actingAs($admin)->post('/nasabah', [
+            'nama_nasabah' => 'NASABAH SHEET',
+            'redirect_to' => 'index',
+        ])->assertRedirect(route('nasabah.index'));
+
+        $this->assertDatabaseHas('nasabah', [
+            'nasabah_id' => '000002',
+            'nama_nasabah' => 'NASABAH SHEET',
+        ], 'legacy');
+    }
+
+    public function test_modal_realisasi_dan_pencarian_nasabah(): void
+    {
+        $teller = $this->user('teller', 20025);
+
+        $this->actingAs($teller)->get('/kredit/create?nasabah_id=000001')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('kredit/index')
+                ->where('openRealisasi', true)
+                ->where('selected.nasabah_id', '000001')
+                ->where('integrasi.0.kode_integrasi', '001'));
+
+        $this->actingAs($teller)->getJson('/kredit/nasabah?q=UJI')
+            ->assertOk()
+            ->assertJsonPath('data.0.nasabah_id', '000001');
+
+        DB::connection('legacy')->table('nasabah')->insert([
+            'nasabah_id' => '000002',
+            'nama_nasabah' => 'NASABAH BELUM VERIFIKASI',
+            'alamat' => 'Jl. Uji No. 2',
+            'jenis_kelamin' => 'P',
+            'verifikasi' => '0',
+            'kode_kantor' => '06',
+            'userid' => 1,
+        ]);
+
+        $this->actingAs($teller)->getJson('/kredit/nasabah?q=BELUM')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+
+        $supervisor = $this->user('supervisor', 9999);
+        $this->actingAs($supervisor)->getJson('/kredit/nasabah')->assertForbidden();
     }
 
     public function test_akuntansi_boleh_transaksi_tapi_tidak_kelola_nasabah(): void

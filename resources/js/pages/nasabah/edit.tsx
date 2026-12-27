@@ -17,7 +17,7 @@ export default function NasabahEdit({
     return (
         <>
             <Head title={`Edit Nasabah ${nasabah.nasabah_id}`} />
-            <div className="p-4">
+            <div className="mx-auto w-full max-w-7xl p-4 sm:p-6">
                 <PageTitle
                     title={`Edit Nasabah ${nasabah.nasabah_id}`}
                     action={
@@ -35,6 +35,7 @@ export default function NasabahEdit({
                     action={`/nasabah/${nasabah.nasabah_id}`}
                     method="put"
                     submitLabel="Simpan Perubahan"
+                    cancelHref={`/nasabah/${nasabah.nasabah_id}`}
                 />
             </div>
         </>

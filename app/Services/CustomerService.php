@@ -26,17 +26,18 @@ class CustomerService
     public function paginate(string $search = ''): LengthAwarePaginator
     {
         return Nasabah::query()
-            ->withCount(['tabung', 'kredit'])
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($where) use ($search) {
                     $where->where('nama_nasabah', 'like', "%{$search}%")
-                        ->orWhere('nasabah_id', 'like', "%{$search}%");
+                        ->orWhere('nasabah_id', 'like', "%{$search}%")
+                        ->orWhere('no_id', 'like', "%{$search}%");
                 });
             })
             ->orderBy('nasabah_id')
             ->select([
                 'nasabah_id', 'nama_nasabah', 'alamat', 'telpon', 'jenis_kelamin',
-                'kota_kab', 'propinsi', 'tgl_register',
+                'jenis_id', 'no_id', 'hp', 'sandi_pekerjaan', 'kota_kab', 'propinsi',
+                'tgl_register', 'verifikasi',
             ])
             ->paginate(10)
             ->withQueryString();

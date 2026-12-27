@@ -71,6 +71,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/kredit', [KreditController::class, 'index'])->name('kredit.index');
     Route::middleware('permission:kredit.transact')->group(function () {
         Route::get('/kredit/create', [KreditController::class, 'create'])->name('kredit.create');
+        Route::get('/kredit/nasabah', [KreditController::class, 'customers'])->name('kredit.customers');
         Route::post('/kredit', [KreditController::class, 'store'])->name('kredit.store');
         Route::post('/kredit/{noRekening}/angsuran', [KreditController::class, 'installment'])->name('kredit.angsuran');
     });

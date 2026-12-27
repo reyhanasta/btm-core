@@ -36,7 +36,11 @@ class LoanService
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($where) use ($search) {
                     $where->where('no_rekening', 'like', "%{$search}%")
-                        ->orWhereHas('nasabah', fn ($customer) => $customer->where('nama_nasabah', 'like', "%{$search}%"));
+                        ->orWhere('kode_integrasi', 'like', "%{$search}%")
+                        ->orWhereHas('nasabah', function ($customer) use ($search) {
+                            $customer->where('nama_nasabah', 'like', "%{$search}%")
+                                ->orWhere('nasabah_id', 'like', "%{$search}%");
+                        });
                 });
             })
             ->when(in_array($status, ['1', '2'], true), fn ($query) => $query->where('status', (int) $status))
@@ -47,26 +51,52 @@ class LoanService
     }
 
     /**
+     * @return array{total_pencairan_bulan_ini: float, active_count: int, avg_margin_per_tahun: float}
+     */
+    public function summary(): array
+    {
+        $start = now()->startOfMonth()->toDateString();
+        $end = now()->endOfMonth()->toDateString();
+
+        return [
+            'total_pencairan_bulan_ini' => (float) Kredit::query()
+                ->whereBetween('tgl_realisasi', [$start, $end])
+                ->sum('jml_pinjaman'),
+            'active_count' => Kredit::query()->where('status', 1)->count(),
+            'avg_margin_per_tahun' => round((float) Kredit::query()
+                ->where('status', 1)
+                ->avg('suku_bunga_per_tahun'), 2),
+        ];
+    }
+
+    /**
+     * @return Collection<int, Nasabah>
+     */
+    public function customerOptions(string $search = ''): Collection
+    {
+        return Nasabah::query()
+            ->select(['nasabah_id', 'nama_nasabah', 'alamat'])
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($where) use ($search) {
+                    $where->where('nama_nasabah', 'like', "%{$search}%")
+                        ->orWhere('nasabah_id', 'like', "%{$search}%")
+                        ->orWhere('alamat', 'like', "%{$search}%");
+                });
+            })
+            // NULL = data lama terverifikasi; hanya '0' yang menunggu verifikasi.
+            ->where(fn ($query) => $query->whereNull('verifikasi')->orWhere('verifikasi', '!=', '0'))
+            ->orderBy('nasabah_id')
+            ->limit(20)
+            ->get();
+    }
+
+    /**
      * @return array{selected: ?Nasabah, results: Collection<int, Nasabah>, integrasi: Collection<int, KreIntegrasi>}
      */
     public function creationContext(string $search = '', string $customerId = ''): array
     {
         $selected = $customerId !== '' ? Nasabah::query()->find($customerId) : null;
-
-        $results = collect();
-        if ($search !== '') {
-            $results = Nasabah::query()
-                ->select(['nasabah_id', 'nama_nasabah', 'alamat', 'jenis_kelamin'])
-                ->where(function ($query) use ($search) {
-                    $query->where('nama_nasabah', 'like', "%{$search}%")
-                        ->orWhere('nasabah_id', 'like', "%{$search}%");
-                })
-                // NULL = data lama terverifikasi; hanya '0' yang menunggu verifikasi.
-                ->where(fn ($query) => $query->whereNull('verifikasi')->orWhere('verifikasi', '!=', '0'))
-                ->orderBy('nasabah_id')
-                ->limit(20)
-                ->get();
-        }
+        $results = $this->customerOptions($search);
 
         $integrations = KreIntegrasi::query()
             ->orderBy('kode_integrasi')

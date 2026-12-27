@@ -8,6 +8,7 @@ use App\Exceptions\RekeningTutupException;
 use App\Models\Kredit;
 use App\Models\Perkiraan;
 use App\Services\LoanService;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Tests\LegacyTestCase;
 
@@ -84,6 +85,35 @@ class LoanServiceTest extends LegacyTestCase
 
         $this->assertEquals(1000000, (float) Perkiraan::find('1010501')->saldo_akhir);
         $this->assertEquals(-1000000, (float) Perkiraan::find('1010101')->saldo_akhir);
+    }
+
+    public function test_ringkasan_dan_pilihan_nasabah_terverifikasi(): void
+    {
+        Carbon::setTestNow('2026-01-15 10:00:00');
+
+        try {
+            $summary = $this->service()->summary();
+        } finally {
+            Carbon::setTestNow();
+        }
+
+        $this->assertSame(1, $summary['active_count']);
+        $this->assertEquals(1000000, $summary['total_pencairan_bulan_ini']);
+        $this->assertEquals(12.0, $summary['avg_margin_per_tahun']);
+
+        DB::connection('legacy')->table('nasabah')->insert([
+            'nasabah_id' => '000002',
+            'nama_nasabah' => 'NASABAH BELUM VERIFIKASI',
+            'alamat' => 'Jl. Uji No. 2',
+            'jenis_kelamin' => 'P',
+            'verifikasi' => '0',
+            'kode_kantor' => '06',
+            'userid' => 1,
+        ]);
+
+        $this->assertCount(1, $this->service()->customerOptions());
+        $this->assertSame('000001', $this->service()->customerOptions('Jl. Uji')[0]->nasabah_id);
+        $this->assertSame('000001', $this->service()->customerOptions('UJI')[0]->nasabah_id);
     }
 
     public function test_realisasi_tanpa_data_valid_ditolak(): void
