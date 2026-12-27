@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GlController;
 use App\Http\Controllers\KreditController;
@@ -91,6 +92,11 @@ Route::middleware(['auth'])->group(function () {
 
     // --- Kuitansi cetak ---
     Route::get('/kuitansi/{modul}/{id}', [KuitansiController::class, 'show'])->whereIn('modul', ['tab', 'kre'])->name('kuitansi.show');
+
+    // --- Log aktivitas pengguna (audit) ---
+    Route::middleware('permission:activity_logs.view')->group(function () {
+        Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
+    });
 });
 
 require __DIR__.'/settings.php';

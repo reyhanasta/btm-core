@@ -15,6 +15,7 @@ final class PermissionCatalog
         'settings.manage' => 'Ubah pengaturan aplikasi dan perhitungan',
         'users.manage' => 'Kelola pengguna (tambah, ubah, nonaktifkan, hapus)',
         'roles.manage' => 'Kelola role dan penetapan izin',
+        'activity_logs.view' => 'Lihat log aktivitas pengguna (audit)',
     ];
 
     /**
