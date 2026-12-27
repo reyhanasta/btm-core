@@ -35,14 +35,16 @@ export default function DeleteUser() {
                 </div>
 
                 <Dialog>
-                    <DialogTrigger asChild>
-                        <Button
-                            variant="destructive"
-                            data-test="delete-user-button"
-                        >
-                            Hapus akun
-                        </Button>
-                    </DialogTrigger>
+                    <DialogTrigger
+                        render={
+                            <Button
+                                variant="destructive"
+                                data-test="delete-user-button"
+                            >
+                                Hapus akun
+                            </Button>
+                        }
+                    />
                     <DialogContent>
                         <DialogTitle>
                             Apakah Anda yakin ingin menghapus akun Anda?
@@ -85,16 +87,18 @@ export default function DeleteUser() {
                                     </div>
 
                                     <DialogFooter className="gap-2">
-                                        <DialogClose asChild>
-                                            <Button
-                                                variant="secondary"
-                                                onClick={() =>
-                                                    resetAndClearErrors()
-                                                }
-                                            >
-                                                Batal
-                                            </Button>
-                                        </DialogClose>
+                                        <DialogClose
+                                            render={
+                                                <Button
+                                                    variant="secondary"
+                                                    onClick={() =>
+                                                        resetAndClearErrors()
+                                                    }
+                                                >
+                                                    Batal
+                                                </Button>
+                                            }
+                                        />
 
                                         <Button
                                             variant="destructive"

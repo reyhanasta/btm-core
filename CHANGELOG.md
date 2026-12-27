@@ -20,6 +20,7 @@ dan versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
 ### Changed
 
+- Semua dialog konfirmasi browser (`window.confirm`) — cetak kuitansi setelah buka rekening tabungan, setoran/penarikan/transfer tabungan, hapus role, dan hapus pengguna — kini menggunakan modal `AlertDialog` berukuran small.
 - Nasabah baru mengikuti parameter IBS `CSS_VERIFIKASI_DATA`: `MANUAL` menghasilkan status menunggu verifikasi (`'0'`), sedangkan `OTOMATIS`/default langsung terverifikasi (`'1'`).
 - Rekening tabungan baru mengikuti parameter IBS `TAB_VERIFIKASI_REKENING`: `MANUAL` menghasilkan status menunggu verifikasi (`'0'`), sedangkan `OTOMATIS`/default langsung terverifikasi (`'1'`). `userid` pembuat rekening sekarang disimpan.
 - Nasabah berstatus menunggu verifikasi tidak ditampilkan pada pencarian nasabah untuk buka rekening maupun realisasi pembiayaan, serta ditolak saat proses buka rekening dan realisasi.

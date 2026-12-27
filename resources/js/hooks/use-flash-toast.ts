@@ -1,9 +1,23 @@
 import { router } from '@inertiajs/react';
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import type { FlashReceipt, FlashToast } from '@/types/ui';
 
-export function useFlashToast(): void {
+export type ReceiptConfirmation = {
+    url: string;
+    message: string;
+};
+
+type FlashToastResult = {
+    receiptConfirmation: ReceiptConfirmation | null;
+    confirmReceipt: () => void;
+    dismissReceipt: () => void;
+};
+
+export function useFlashToast(): FlashToastResult {
+    const [receiptConfirmation, setReceiptConfirmation] =
+        useState<ReceiptConfirmation | null>(null);
+
     useEffect(() => {
         return router.on('flash', (event) => {
             const flash = (event as CustomEvent).detail?.flash;
@@ -19,15 +33,12 @@ export function useFlashToast(): void {
 
                 if (receipt.confirm) {
                     toast[data.type](data.message);
-
-                    if (
-                        window.confirm(
+                    setReceiptConfirmation({
+                        url,
+                        message:
                             receipt.confirmMessage ??
-                                'Cetak kuitansi sekarang?',
-                        )
-                    ) {
-                        window.open(url, '_blank', 'noopener');
-                    }
+                            'Cetak kuitansi sekarang?',
+                    });
 
                     return;
                 }
@@ -45,4 +56,19 @@ export function useFlashToast(): void {
             toast[data.type](data.message);
         });
     }, []);
+
+    const confirmReceipt = useCallback(() => {
+        if (!receiptConfirmation) {
+            return;
+        }
+
+        window.open(receiptConfirmation.url, '_blank', 'noopener');
+        setReceiptConfirmation(null);
+    }, [receiptConfirmation]);
+
+    const dismissReceipt = useCallback(() => {
+        setReceiptConfirmation(null);
+    }, []);
+
+    return { receiptConfirmation, confirmReceipt, dismissReceipt };
 }

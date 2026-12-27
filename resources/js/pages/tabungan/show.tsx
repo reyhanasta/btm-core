@@ -15,6 +15,7 @@ import {
     type LucideIcon,
 } from 'lucide-react';
 import { Field, FormError, Pagination, inputClass } from '@/components/btm';
+import ConfirmDialog from '@/components/confirm-dialog';
 import {
     Combobox,
     ComboboxContent,
@@ -56,6 +57,12 @@ type AccountOption = {
     no_rekening: string;
     nasabah_id: string;
     nama_nasabah: string;
+};
+
+type PendingConfirmation = {
+    description: string;
+    confirmLabel: string;
+    onConfirm: () => void;
 };
 
 type Mutasi = {
@@ -209,6 +216,16 @@ export default function TabunganShow({
         'setor' | 'tarik' | 'transfer' | null
     >(null);
     const [copied, setCopied] = useState(false);
+    const [pendingConfirmation, setPendingConfirmation] =
+        useState<PendingConfirmation | null>(null);
+
+    const requestConfirmation = (
+        description: string,
+        confirmLabel: string,
+        onConfirm: () => void,
+    ) => {
+        setPendingConfirmation({ description, confirmLabel, onConfirm });
+    };
 
     const [destinationSelected, setDestinationSelected] =
         useState<AccountOption | null>(null);
@@ -608,30 +625,30 @@ export default function TabunganShow({
                                             Number(setor.data.nominal) || 0;
                                         const adm = Number(setor.data.adm) || 0;
 
-                                        if (
-                                            !window.confirm(
-                                                `Konfirmasi setoran ${rupiah(nominal)}${adm > 0 ? ` + administrasi ${rupiah(adm)}` : ''} ke rekening ${tabung.no_rekening}?`,
-                                            )
-                                        ) {
-                                            return;
-                                        }
-
-                                        setor.post(
-                                            `/tabungan/${tabung.no_rekening}/setoran`,
-                                            {
-                                                preserveScroll: true,
-                                                onSuccess: () => {
-                                                    setor.reset(
-                                                        'nominal',
-                                                        'adm',
-                                                        'kuitansi',
-                                                    );
-                                                    setor.setData(
-                                                        'request_id',
-                                                        newRequestId(),
-                                                    );
-                                                    setTransaksiOpen(null);
-                                                },
+                                        requestConfirmation(
+                                            `Konfirmasi setoran ${rupiah(nominal)}${adm > 0 ? ` + administrasi ${rupiah(adm)}` : ''} ke rekening ${tabung.no_rekening}?`,
+                                            'Setor tunai',
+                                            () => {
+                                                setor.post(
+                                                    `/tabungan/${tabung.no_rekening}/setoran`,
+                                                    {
+                                                        preserveScroll: true,
+                                                        onSuccess: () => {
+                                                            setor.reset(
+                                                                'nominal',
+                                                                'adm',
+                                                                'kuitansi',
+                                                            );
+                                                            setor.setData(
+                                                                'request_id',
+                                                                newRequestId(),
+                                                            );
+                                                            setTransaksiOpen(
+                                                                null,
+                                                            );
+                                                        },
+                                                    },
+                                                );
                                             },
                                         );
                                     }}
@@ -766,30 +783,30 @@ export default function TabunganShow({
                                             Number(tarik.data.nominal) || 0;
                                         const adm = Number(tarik.data.adm) || 0;
 
-                                        if (
-                                            !window.confirm(
-                                                `Konfirmasi penarikan ${rupiah(nominal)}${adm > 0 ? ` (admin ${rupiah(adm)})` : ''} dari rekening ${tabung.no_rekening}? Total saldo berkurang ${rupiah(nominal + adm)}.`,
-                                            )
-                                        ) {
-                                            return;
-                                        }
-
-                                        tarik.post(
-                                            `/tabungan/${tabung.no_rekening}/tarikan`,
-                                            {
-                                                preserveScroll: true,
-                                                onSuccess: () => {
-                                                    tarik.reset(
-                                                        'nominal',
-                                                        'adm',
-                                                        'kuitansi',
-                                                    );
-                                                    tarik.setData(
-                                                        'request_id',
-                                                        newRequestId(),
-                                                    );
-                                                    setTransaksiOpen(null);
-                                                },
+                                        requestConfirmation(
+                                            `Konfirmasi penarikan ${rupiah(nominal)}${adm > 0 ? ` (admin ${rupiah(adm)})` : ''} dari rekening ${tabung.no_rekening}? Total saldo berkurang ${rupiah(nominal + adm)}.`,
+                                            'Tarik tunai',
+                                            () => {
+                                                tarik.post(
+                                                    `/tabungan/${tabung.no_rekening}/tarikan`,
+                                                    {
+                                                        preserveScroll: true,
+                                                        onSuccess: () => {
+                                                            tarik.reset(
+                                                                'nominal',
+                                                                'adm',
+                                                                'kuitansi',
+                                                            );
+                                                            tarik.setData(
+                                                                'request_id',
+                                                                newRequestId(),
+                                                            );
+                                                            setTransaksiOpen(
+                                                                null,
+                                                            );
+                                                        },
+                                                    },
+                                                );
                                             },
                                         );
                                     }}
@@ -949,38 +966,55 @@ export default function TabunganShow({
                                         const adm =
                                             Number(transfer.data.adm) || 0;
 
-                                        if (
-                                            !window.confirm(
-                                                `Konfirmasi transfer ${rupiah(nominal)} dari ${tabung.no_rekening} ke ${transfer.data.ke_rekening}${adm > 0 ? ` (admin ${rupiah(adm)})` : ''}?`,
-                                            )
-                                        ) {
-                                            return;
-                                        }
-
-                                        transfer.post('/tabungan/transfer', {
-                                            preserveScroll: true,
-                                            onSuccess: () => {
-                                                transfer.reset(
-                                                    'ke_rekening',
-                                                    'nominal',
-                                                    'adm',
-                                                    'kuitansi_keluar',
-                                                    'kuitansi_masuk',
+                                        requestConfirmation(
+                                            `Konfirmasi transfer ${rupiah(nominal)} dari ${tabung.no_rekening} ke ${transfer.data.ke_rekening}${adm > 0 ? ` (admin ${rupiah(adm)})` : ''}?`,
+                                            'Transfer',
+                                            () => {
+                                                transfer.post(
+                                                    '/tabungan/transfer',
+                                                    {
+                                                        preserveScroll: true,
+                                                        onSuccess: () => {
+                                                            transfer.reset(
+                                                                'ke_rekening',
+                                                                'nominal',
+                                                                'adm',
+                                                                'kuitansi_keluar',
+                                                                'kuitansi_masuk',
+                                                            );
+                                                            transfer.setData(
+                                                                'request_id',
+                                                                newRequestId(),
+                                                            );
+                                                            setDestinationSelected(
+                                                                null,
+                                                            );
+                                                            setDestinationInput(
+                                                                '',
+                                                            );
+                                                            setDestinationSearch(
+                                                                '',
+                                                            );
+                                                            setDestinationOptions(
+                                                                [],
+                                                            );
+                                                            setDestinationError(
+                                                                null,
+                                                            );
+                                                            setDestinationLoading(
+                                                                false,
+                                                            );
+                                                            setDestinationOpen(
+                                                                false,
+                                                            );
+                                                            setTransaksiOpen(
+                                                                null,
+                                                            );
+                                                        },
+                                                    },
                                                 );
-                                                transfer.setData(
-                                                    'request_id',
-                                                    newRequestId(),
-                                                );
-                                                setDestinationSelected(null);
-                                                setDestinationInput('');
-                                                setDestinationSearch('');
-                                                setDestinationOptions([]);
-                                                setDestinationError(null);
-                                                setDestinationLoading(false);
-                                                setDestinationOpen(false);
-                                                setTransaksiOpen(null);
                                             },
-                                        });
+                                        );
                                     }}
                                     className="space-y-4"
                                 >
@@ -1519,6 +1553,22 @@ export default function TabunganShow({
 
                 <Pagination paginator={mutasi} />
             </div>
+            <ConfirmDialog
+                open={pendingConfirmation !== null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setPendingConfirmation(null);
+                    }
+                }}
+                title="Konfirmasi"
+                description={pendingConfirmation?.description}
+                confirmLabel={pendingConfirmation?.confirmLabel}
+                onConfirm={() => {
+                    const pending = pendingConfirmation;
+                    setPendingConfirmation(null);
+                    pending?.onConfirm();
+                }}
+            />
         </>
     );
 }
