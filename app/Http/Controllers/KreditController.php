@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\BtmException;
 use App\Services\LoanService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -17,10 +18,13 @@ class KreditController extends Controller
     {
         $search = trim((string) $request->query('q', ''));
         $status = $request->query('status');
+        $context = $this->service->creationContext();
 
         return Inertia::render('kredit/index', [
             'items' => $this->service->paginate($search, $status),
             'filters' => ['q' => $search, 'status' => $status],
+            'stats' => $this->service->summary(),
+            ...$this->realisationProps($context),
         ]);
     }
 
@@ -28,10 +32,22 @@ class KreditController extends Controller
     {
         $search = trim((string) $request->query('nasabah_q', ''));
         $customerId = (string) $request->query('nasabah_id', '');
+        $context = $this->service->creationContext($search, $customerId);
 
-        return Inertia::render('kredit/create', [
-            'nasabahQ' => $search,
-            ...$this->service->creationContext($search, $customerId),
+        return Inertia::render('kredit/index', [
+            'items' => $this->service->paginate(),
+            'filters' => ['q' => '', 'status' => null],
+            'stats' => $this->service->summary(),
+            ...$this->realisationProps($context, true, $search),
+        ]);
+    }
+
+    public function customers(Request $request): JsonResponse
+    {
+        $search = trim((string) $request->query('q', ''));
+
+        return response()->json([
+            'data' => $this->service->customerOptions($search)->values(),
         ]);
     }
 
@@ -92,6 +108,27 @@ class KreditController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => "Angsuran ke-{$trx->angsuran_ke} berhasil. Kuitansi {$trx->kuitansi}."]);
 
         return redirect()->route('kredit.show', $noRekening);
+    }
+
+    /**
+     * @param  array{selected: ?object, results: object, integrasi: object}  $context
+     * @return array<string, mixed>
+     */
+    private function realisationProps(array $context, bool $open = false, string $search = ''): array
+    {
+        $selected = $context['selected'];
+
+        return [
+            'integrasi' => $context['integrasi'],
+            'initialCustomers' => $context['results'],
+            'initialSearch' => $search,
+            'selected' => $selected ? [
+                'nasabah_id' => $selected->nasabah_id,
+                'nama_nasabah' => $selected->nama_nasabah,
+                'alamat' => $selected->alamat,
+            ] : null,
+            'openRealisasi' => $open,
+        ];
     }
 
     private function legacyUserId(): int

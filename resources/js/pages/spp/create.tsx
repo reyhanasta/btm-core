@@ -339,7 +339,7 @@ export default function SppCreate({
 
     return (
         <>
-            <Head title="Buat SPP" />
+            <Head title="Buat Akad" />
             <div className="mx-auto max-w-7xl p-4">
                 <FormError error={(errors as Record<string, string>).btm} />
 
@@ -355,7 +355,7 @@ export default function SppCreate({
                     <div>
                         <div className="flex flex-wrap items-center gap-3">
                             <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-                                Buat Surat Perintah Pembayaran
+                                Buat Akad
                             </h1>
                             <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/15 px-2.5 py-0.5 text-xs font-semibold text-primary">
                                 {data.payment_type}
@@ -739,7 +739,7 @@ export default function SppCreate({
                                         <span>
                                             {processing
                                                 ? 'Menyimpan…'
-                                                : 'Simpan SPP'}
+                                                : 'Simpan Akad'}
                                         </span>
                                     </button>
                                     <button
@@ -762,7 +762,7 @@ export default function SppCreate({
 
 SppCreate.layout = {
     breadcrumbs: [
-        { title: 'Surat Perintah Pembayaran', href: '/spp' },
+        { title: 'Akad', href: '/spp' },
         { title: 'Buat', href: '/spp/create' },
     ],
 };

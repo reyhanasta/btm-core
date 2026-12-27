@@ -4,9 +4,13 @@ namespace App\Models;
 
 use App\Casts\LegacyTextCast;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class Nasabah extends LegacyModel
 {
+    use LogsActivity;
+
     protected $table = 'nasabah';
 
     protected $primaryKey = 'nasabah_id';
@@ -33,6 +37,21 @@ class Nasabah extends LegacyModel
             'tujuan_pembukaan_rekening_tab' => LegacyTextCast::class,
             'tujuan_penggunaan_dana' => LegacyTextCast::class,
         ];
+    }
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->useLogName('nasabah')
+            ->logAll()
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs()
+            ->setDescriptionForEvent(fn (string $eventName): string => match ($eventName) {
+                'created' => 'Nasabah dibuat',
+                'updated' => 'Nasabah diperbarui',
+                'deleted' => 'Nasabah dihapus',
+                default => $eventName,
+            });
     }
 
     public function tabung(): HasMany

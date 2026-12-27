@@ -2,12 +2,25 @@
 
 namespace Tests\Feature;
 
+use App\Legacy\IbsSettings;
 use App\Services\SavingsService;
 use Illuminate\Support\Facades\DB;
 use Tests\LegacyTestCase;
 
 class ReconcileTest extends LegacyTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->app->instance(IbsSettings::class, new IbsSettings([
+            'TAB_TRANSAKSI_BACK_DATE' => 'YA',
+            'SYS_AKTIF_TUTUP_TRANSAKSI' => 'TIDAK',
+            'SYS_AKTIF_TUTUP_TRANSAKSI_BULANAN' => 'TIDAK',
+        ]));
+        $this->app->forgetInstance(SavingsService::class);
+    }
+
     public function test_reconcile_bersih_setelah_transaksi_normal(): void
     {
         app(SavingsService::class)->depositCash('06-100-000001', 25000, '2026-12-19', 20025);

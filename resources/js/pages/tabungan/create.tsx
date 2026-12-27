@@ -21,22 +21,35 @@ type Produk = {
     setoran_minimum_default: string | number;
     saldo_minimum_default: string | number;
 };
+type Integrasi = {
+    kode_integrasi: string;
+    deskripsi_integrasi: string;
+};
 
 export default function TabunganCreate({
     nasabahQ,
     selected,
     results,
     produk,
+    integrasi,
 }: {
     nasabahQ: string;
     selected: NasabahLite | null;
     results: NasabahLite[];
     produk: Produk[];
+    integrasi: Integrasi[];
 }) {
     const form = useForm({
         nasabah_id: selected?.nasabah_id ?? '',
         kode_produk: produk[0]?.kode_produk ?? '100',
+        kode_integrasi: integrasi[0]?.kode_integrasi ?? '',
         setoran_awal: '',
+        adm: '',
+        kuitansi: '',
+        request_id:
+            typeof crypto !== 'undefined' && 'randomUUID' in crypto
+                ? crypto.randomUUID()
+                : `req-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
     });
     const { data, setData, errors, processing } = form;
 
@@ -204,6 +217,35 @@ export default function TabunganCreate({
                             </select>
                         </Field>
 
+                        {integrasi.length > 0 && (
+                            <Field
+                                label="Kode integrasi tabungan"
+                                error={errors.kode_integrasi}
+                            >
+                                <select
+                                    value={data.kode_integrasi}
+                                    onChange={(e) =>
+                                        setData(
+                                            'kode_integrasi',
+                                            e.target.value,
+                                        )
+                                    }
+                                    className={inputClass}
+                                    required
+                                >
+                                    {integrasi.map((item) => (
+                                        <option
+                                            key={item.kode_integrasi}
+                                            value={item.kode_integrasi}
+                                        >
+                                            {item.kode_integrasi} —{' '}
+                                            {item.deskripsi_integrasi}
+                                        </option>
+                                    ))}
+                                </select>
+                            </Field>
+                        )}
+
                         <Field
                             label="Setoran awal (opsional)"
                             error={errors.setoran_awal}
@@ -219,6 +261,40 @@ export default function TabunganCreate({
                                 className={inputClass}
                             />
                         </Field>
+
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            <Field
+                                label="Biaya administrasi (opsional)"
+                                error={errors.adm}
+                            >
+                                <input
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    value={data.adm}
+                                    onChange={(e) =>
+                                        setData('adm', e.target.value)
+                                    }
+                                    placeholder="0"
+                                    className={inputClass}
+                                />
+                            </Field>
+                            <Field
+                                label="No. kuitansi (opsional)"
+                                error={errors.kuitansi}
+                            >
+                                <input
+                                    type="text"
+                                    maxLength={20}
+                                    value={data.kuitansi}
+                                    onChange={(e) =>
+                                        setData('kuitansi', e.target.value)
+                                    }
+                                    placeholder="Kosongkan jika tidak ada"
+                                    className={inputClass}
+                                />
+                            </Field>
+                        </div>
 
                         <button
                             type="submit"

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Exceptions\BtmException;
 use App\Models\User;
 use App\Services\SavingsService;
+use DateTimeImmutable;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Role;
 use Tests\LegacyTestCase;
@@ -123,6 +124,58 @@ class SavingsStatementTest extends LegacyTestCase
         $response->assertHeader('Content-Type', 'application/pdf');
         $this->assertStringStartsWith('%PDF', $response->getContent());
         $this->assertStringContainsString('REK-KORAN-06-100-000001.pdf', (string) $response->headers->get('Content-Disposition'));
+    }
+
+    public function test_cetak_koran_menangani_1500_baris(): void
+    {
+        $this->seedMutations();
+
+        $legacy = DB::connection('legacy');
+        $tanggalDasar = new DateTimeImmutable('2026-01-02');
+        $rows = [];
+        $net = 0;
+
+        for ($i = 0; $i < 1500; $i++) {
+            $id = 2001 + $i;
+            $kode = $i % 2 === 0 ? '100' : '200';
+            $pokok = 1000;
+            $net += $kode === '200' ? -$pokok : $pokok;
+            $tanggal = $tanggalDasar
+                ->modify('+'.intdiv($i * 119, 1500).' days')
+                ->format('Y-m-d');
+
+            $rows[] = [
+                'tabtrans_id' => $id,
+                'tgl_trans' => $tanggal,
+                'no_rekening' => self::REK,
+                'kode_trans' => $kode,
+                'my_kode_trans' => (int) $kode,
+                'pokok' => $pokok,
+                'adm' => 0,
+                'kuitansi' => 'K-'.$id,
+                'userid' => 1,
+                'keterangan' => 'MUTASI UJI MASSAL '.$id.' an: '.self::REK.' '.str_repeat('X', 75),
+                'verifikasi' => '1',
+                'tob' => 'T',
+                'posted_to_gl' => 1,
+                'kode_kantor' => '06',
+                'jam' => '10:00:00',
+            ];
+        }
+
+        $legacy->table('tabtrans')->insert($rows);
+        $legacy->table('tabung')->where('no_rekening', self::REK)->update([
+            'saldo_akhir' => 142000 + $net,
+        ]);
+
+        $response = $this->actingAs($this->user('teller', 20025))
+            ->get('/tabungan/06-100-000001/koran?tgl_awal=2026-01-01&tgl_akhir=2026-04-30');
+
+        $response->assertOk();
+        $response->assertHeader('Content-Type', 'application/pdf');
+        $content = $response->getContent();
+        $this->assertStringStartsWith('%PDF', $content);
+        $this->assertGreaterThan(100000, strlen($content));
     }
 
     public function test_cetak_koran_tanggal_awal_lebih_besar_dialihkan_dengan_error(): void

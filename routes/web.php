@@ -1,14 +1,17 @@
 <?php
 
+use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GlController;
 use App\Http\Controllers\KreditController;
 use App\Http\Controllers\KuitansiController;
 use App\Http\Controllers\NasabahController;
+use App\Http\Controllers\ProductDefinitionController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SppController;
 use App\Http\Controllers\TabunganController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\VerificationController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -54,6 +57,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/tabungan', [TabunganController::class, 'index'])->name('tabungan.index');
     Route::get('/tabungan/transactions', [TabunganController::class, 'transactions'])->name('tabungan.transactions');
     Route::middleware('permission:tabungan.transact')->group(function () {
+        Route::get('/tabungan/{noRekening}/accounts', [TabunganController::class, 'accounts'])->name('tabungan.accounts');
         Route::get('/tabungan/create', [TabunganController::class, 'create'])->name('tabungan.create');
         Route::post('/tabungan', [TabunganController::class, 'store'])->name('tabungan.store');
         Route::post('/tabungan/transfer', [TabunganController::class, 'transfer'])->name('tabungan.transfer');
@@ -67,6 +71,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/kredit', [KreditController::class, 'index'])->name('kredit.index');
     Route::middleware('permission:kredit.transact')->group(function () {
         Route::get('/kredit/create', [KreditController::class, 'create'])->name('kredit.create');
+        Route::get('/kredit/nasabah', [KreditController::class, 'customers'])->name('kredit.customers');
         Route::post('/kredit', [KreditController::class, 'store'])->name('kredit.store');
         Route::post('/kredit/{noRekening}/angsuran', [KreditController::class, 'installment'])->name('kredit.angsuran');
     });
@@ -90,6 +95,36 @@ Route::middleware(['auth'])->group(function () {
 
     // --- Kuitansi cetak ---
     Route::get('/kuitansi/{modul}/{id}', [KuitansiController::class, 'show'])->whereIn('modul', ['tab', 'kre'])->name('kuitansi.show');
+
+    // --- Log aktivitas pengguna (audit) ---
+    Route::middleware('permission:activity_logs.view')->group(function () {
+        Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
+    });
+
+    // --- Definisi produk & integrasi COA ---
+    Route::middleware('permission:settings.manage')->group(function () {
+        Route::get('/master/produk', [ProductDefinitionController::class, 'index'])->name('master.products');
+        Route::get('/master/produk/{type}/create', [ProductDefinitionController::class, 'create'])
+            ->where('type', 'tab-produk|tab-integrasi|kre-produk|kre-integrasi')
+            ->name('master.products.create');
+        Route::post('/master/produk/{type}', [ProductDefinitionController::class, 'store'])
+            ->where('type', 'tab-produk|tab-integrasi|kre-produk|kre-integrasi')
+            ->name('master.products.store');
+        Route::get('/master/produk/{type}/{key}/edit', [ProductDefinitionController::class, 'edit'])
+            ->where('type', 'tab-produk|tab-integrasi|kre-produk|kre-integrasi')
+            ->name('master.products.edit');
+        Route::put('/master/produk/{type}/{key}', [ProductDefinitionController::class, 'update'])
+            ->where('type', 'tab-produk|tab-integrasi|kre-produk|kre-integrasi')
+            ->name('master.products.update');
+    });
+
+    // --- Verifikasi data master (maker-checker) ---
+    Route::middleware('permission:verification.manage')->group(function () {
+        Route::get('/verifikasi', [VerificationController::class, 'index'])->name('verification.index');
+        Route::post('/verifikasi/nasabah/{nasabah}', [VerificationController::class, 'verifyNasabah'])->name('verification.nasabah');
+        Route::post('/verifikasi/tabungan/{noRekening}', [VerificationController::class, 'verifyTabungan'])->name('verification.tabungan');
+        Route::post('/verifikasi/kredit/{noRekening}', [VerificationController::class, 'verifyKredit'])->name('verification.kredit');
+    });
 });
 
 require __DIR__.'/settings.php';

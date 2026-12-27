@@ -45,3 +45,5 @@ yarn-error.log
 /opencode.jsonc
 
 .env.testing
+.env.prod
+

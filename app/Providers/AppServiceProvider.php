@@ -2,7 +2,10 @@
 
 namespace App\Providers;
 
+use App\Legacy\IbsSettings;
+use App\Models\Activity;
 use App\Models\User;
+use App\Services\AuditLogger;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +20,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(IbsSettings::class, fn () => new IbsSettings);
     }
 
     /**
@@ -26,9 +29,20 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureAuditLog();
 
         Gate::before(function (User $user): ?bool {
             return $user->hasRole('admin') ? true : null;
+        });
+    }
+
+    /**
+     * Konteks request dan event autentikasi untuk log aktivitas pengguna.
+     */
+    protected function configureAuditLog(): void
+    {
+        Activity::creating(function (Activity $activity): void {
+            app(AuditLogger::class)->enrich($activity);
         });
     }
 

@@ -16,7 +16,7 @@ class BtmSeeder extends Seeder
     {
         // --- Settings aplikasi (DB btm_core) ---
         $sys = fn (string $key, ?string $default = null) => rescue(
-            fn () => DB::connection('sys')->table('sys_mysysid')->where('keyname', $key)->value('keyvalue'),
+            fn () => DB::connection('sys')->table('sys_mysysid')->where('keyname', $key)->value('keyvalue1'),
             $default,
             false,
         ) ?: $default;
@@ -33,6 +33,10 @@ class BtmSeeder extends Seeder
 
         foreach ($settings as $name => $value) {
             BtmSetting::query()->updateOrCreate(['name' => $name], ['value' => $value]);
+        }
+
+        if (app()->isProduction()) {
+            return;
         }
 
         // --- User dev (password: "password") ---

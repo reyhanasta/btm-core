@@ -97,6 +97,7 @@ class ReceiptService
         return match ($code) {
             '100' => 'Setoran Tabungan Tunai',
             '200' => 'Pengambilan Tabungan Tunai',
+            '205' => 'Biaya Administrasi Tabungan',
             '104' => 'Setoran Tabungan OB (Transfer Antar Rekening)',
             '204' => 'Pengambilan Tabungan OB (Transfer Antar Rekening)',
             default => "Transaksi Tabungan Kode {$code}",

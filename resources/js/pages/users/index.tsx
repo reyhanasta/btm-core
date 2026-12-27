@@ -1,4 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
+import { useState } from 'react';
+import ConfirmDialog from '@/components/confirm-dialog';
 import { Badge } from '@/components/ui/badge';
 import {
     PageTitle,
@@ -29,19 +31,23 @@ export default function UsersIndex({
     roles: string[];
 }) {
     const authUser = useAuthUser();
+    const [userToDelete, setUserToDelete] = useState<Item | null>(null);
 
     const toggleActive = (item: Item) => {
         router.patch(`/users/${item.id}/status`, {}, { preserveScroll: true });
     };
 
     const destroy = (item: Item) => {
-        if (
-            window.confirm(
-                `Hapus pengguna ${item.name} (${item.email})? Tindakan ini tidak dapat dibatalkan.`,
-            )
-        ) {
-            router.delete(`/users/${item.id}`, { preserveScroll: true });
+        setUserToDelete(item);
+    };
+
+    const confirmDelete = () => {
+        if (!userToDelete) {
+            return;
         }
+
+        router.delete(`/users/${userToDelete.id}`, { preserveScroll: true });
+        setUserToDelete(null);
     };
 
     return (
@@ -231,6 +237,23 @@ export default function UsersIndex({
 
                 <Pagination paginator={items} />
             </div>
+            <ConfirmDialog
+                open={userToDelete !== null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setUserToDelete(null);
+                    }
+                }}
+                title="Konfirmasi"
+                description={
+                    userToDelete
+                        ? `Hapus pengguna ${userToDelete.name} (${userToDelete.email})? Tindakan ini tidak dapat dibatalkan.`
+                        : undefined
+                }
+                confirmLabel="Hapus"
+                confirmVariant="destructive"
+                onConfirm={confirmDelete}
+            />
         </>
     );
 }

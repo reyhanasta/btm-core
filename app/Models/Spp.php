@@ -3,9 +3,13 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class Spp extends Model
 {
+    use LogsActivity;
+
     /** @var list<string> */
     protected $fillable = [
         'nama_pihak_1',
@@ -29,6 +33,21 @@ class Spp extends Model
         'pembiayaan_murabaah',
         'user_id',
     ];
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->useLogName('spp')
+            ->logFillable()
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs()
+            ->setDescriptionForEvent(fn (string $eventName): string => match ($eventName) {
+                'created' => 'SPP dibuat',
+                'updated' => 'SPP diperbarui',
+                'deleted' => 'SPP dihapus',
+                default => $eventName,
+            });
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

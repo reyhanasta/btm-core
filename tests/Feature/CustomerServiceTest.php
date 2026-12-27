@@ -58,6 +58,27 @@ class CustomerServiceTest extends LegacyTestCase
         $this->assertSame(1, DB::connection('legacy')->table('nasabah')->count());
     }
 
+    public function test_paginate_mencari_nomor_identitas_dan_memuat_kolom_tampilan(): void
+    {
+        $nasabah = $this->service()->create([
+            'nama_nasabah' => 'BUDI SANTOSO',
+            'jenis_kelamin' => 'L',
+            'jenis_id' => '1',
+            'no_id' => '1471012304880002',
+            'hp' => '081234567890',
+            'kota_kab' => 'Pekanbaru',
+            'propinsi' => 'Riau',
+        ], 1);
+
+        $row = $this->service()->paginate('1471012304880002')->first();
+
+        $this->assertNotNull($row);
+        $this->assertSame($nasabah->nasabah_id, $row->nasabah_id);
+        $this->assertSame('1471012304880002', $row->no_id);
+        $this->assertSame('081234567890', $row->hp);
+        $this->assertSame('Pekanbaru', $row->kota_kab);
+    }
+
     public function test_update_mengubah_data_dan_tidak_menyentuh_tgl_register(): void
     {
         $updated = $this->service()->update('000001', [

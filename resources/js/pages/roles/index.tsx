@@ -1,4 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
+import { useState } from 'react';
+import ConfirmDialog from '@/components/confirm-dialog';
 import { Badge } from '@/components/ui/badge';
 import { PageTitle, btnPrimary } from '@/components/btm';
 import type { PermissionItem, RoleItem } from '@/components/role-form';
@@ -13,11 +15,19 @@ export default function RolesIndex({
     const permissionLabels = new Map(
         permissions.map((permission) => [permission.name, permission.label]),
     );
+    const [roleToDelete, setRoleToDelete] = useState<RoleItem | null>(null);
 
     const destroy = (item: RoleItem) => {
-        if (window.confirm(`Hapus role ${item.name}?`)) {
-            router.delete(`/roles/${item.id}`, { preserveScroll: true });
+        setRoleToDelete(item);
+    };
+
+    const confirmDelete = () => {
+        if (!roleToDelete) {
+            return;
         }
+
+        router.delete(`/roles/${roleToDelete.id}`, { preserveScroll: true });
+        setRoleToDelete(null);
     };
 
     return (
@@ -147,6 +157,23 @@ export default function RolesIndex({
                     </table>
                 </div>
             </div>
+            <ConfirmDialog
+                open={roleToDelete !== null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setRoleToDelete(null);
+                    }
+                }}
+                title="Konfirmasi"
+                description={
+                    roleToDelete
+                        ? `Hapus role ${roleToDelete.name}?`
+                        : undefined
+                }
+                confirmLabel="Hapus"
+                confirmVariant="destructive"
+                onConfirm={confirmDelete}
+            />
         </>
     );
 }

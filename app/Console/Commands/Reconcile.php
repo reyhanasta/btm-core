@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\TabunganAudit;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -85,7 +86,33 @@ class Reconcile extends Command
         }
         $temuan += count($tidakSeimbang);
 
-        // --- 3. Sequence id ---
+        // --- 3. Audit tabungan aplikasi → transaksi legacy harus ada ---
+        $audits = TabunganAudit::query()
+            ->where('status', 'success')
+            ->whereNotNull('tabtrans_id')
+            ->get(['id', 'tabtrans_id', 'tabtrans_id_masuk', 'kuitansi']);
+
+        $auditIds = $audits->pluck('tabtrans_id')->filter()->unique()->values()->all();
+        $existingIds = $auditIds === []
+            ? []
+            : $conn->table('tabtrans')->whereIn('tabtrans_id', $auditIds)->pluck('tabtrans_id')->map(fn ($id) => (int) $id)->all();
+        $auditTanpaTabtrans = $audits->filter(fn (TabunganAudit $audit) => ! in_array((int) $audit->tabtrans_id, $existingIds, true));
+        $this->line('Audit tabungan tanpa transaksi: '.$auditTanpaTabtrans->count());
+        $temuan += $auditTanpaTabtrans->count();
+
+        $masterIds = $auditIds === []
+            ? []
+            : $conn->table('transaksi_master')
+                ->where('kode_jurnal', 'TAB')
+                ->whereIn('trans_id_source', $auditIds)
+                ->pluck('trans_id_source')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+        $auditTanpaJurnal = $audits->filter(fn (TabunganAudit $audit) => ! in_array((int) $audit->tabtrans_id, $masterIds, true));
+        $this->line('Audit tabungan tanpa jurnal: '.$auditTanpaJurnal->count());
+        $temuan += $auditTanpaJurnal->count();
+
+        // --- 4. Sequence id ---
         $nextId = (int) ($conn->table('my_id_generator')->value('next_id') ?? 0);
         $maxTab = (int) ($conn->table('tabtrans')->max('tabtrans_id') ?? 0);
         $maxKre = (int) ($conn->table('kretrans')->max('kretrans_id') ?? 0);
