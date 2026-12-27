@@ -259,10 +259,14 @@ export default function TabunganShow({
             ? 'Mencari rekening...'
             : 'Rekening tujuan tidak ditemukan.');
 
-    const currentYear = new Date().getFullYear();
-    const [koranAwal, setKoranAwal] = useState(`${currentYear}-01-01`);
-    const [koranAkhir, setKoranAkhir] = useState(`${currentYear}-12-31`);
-    const koranValid = !(koranAwal && koranAkhir && koranAwal > koranAkhir);
+    const [dari, setDari] = useState(filters?.dari ?? '');
+    const [sampai, setSampai] = useState(filters?.sampai ?? '');
+    const rangeValid = !(dari && sampai && dari > sampai);
+
+    useEffect(() => {
+        setDari(filters?.dari ?? '');
+        setSampai(filters?.sampai ?? '');
+    }, [filters?.dari, filters?.sampai]);
 
     const saldoAkhir = Number(tabung.saldo_akhir ?? 0);
     const saldoMinimum = Number(
@@ -355,12 +359,16 @@ export default function TabunganShow({
     };
 
     const bukaKoran = () => {
-        const params = new URLSearchParams();
-        if (koranAwal) {
-            params.set('tgl_awal', koranAwal);
+        if (!rangeValid) {
+            return;
         }
-        if (koranAkhir) {
-            params.set('tgl_akhir', koranAkhir);
+
+        const params = new URLSearchParams();
+        if (dari) {
+            params.set('tgl_awal', dari);
+        }
+        if (sampai) {
+            params.set('tgl_akhir', sampai);
         }
         window.open(
             `/tabungan/${tabung.no_rekening}/koran?${params}`,
@@ -1308,13 +1316,19 @@ export default function TabunganShow({
                             <form
                                 method="get"
                                 action={`/tabungan/${tabung.no_rekening}`}
+                                onSubmit={(e) => {
+                                    if (!rangeValid) {
+                                        e.preventDefault();
+                                    }
+                                }}
                                 className="flex items-center gap-2 rounded-lg border bg-background px-2.5 py-1 shadow-xs"
                             >
                                 <input
                                     type="date"
                                     name="dari"
-                                    aria-label="Filter mutasi dari"
-                                    defaultValue={filters?.dari ?? ''}
+                                    aria-label="Filter tanggal dari"
+                                    value={dari}
+                                    onChange={(e) => setDari(e.target.value)}
                                     className="min-w-0 bg-transparent text-xs text-foreground outline-none dark:[color-scheme:dark]"
                                 />
                                 <span className="text-xs text-muted-foreground">
@@ -1329,41 +1343,24 @@ export default function TabunganShow({
                                 />
                                 <button
                                     type="submit"
-                                    className="rounded-md border px-2 py-0.5 text-xs font-medium text-foreground transition-colors hover:bg-accent"
+                                    disabled={!rangeValid}
+                                    title={
+                                        rangeValid
+                                            ? 'Terapkan filter tanggal'
+                                            : 'Tanggal awal melebihi tanggal akhir'
+                                    }
+                                    className="rounded-md border px-2 py-0.5 text-xs font-medium text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                     Filter
                                 </button>
                             </form>
-                            <div className="flex items-center gap-2 rounded-lg border bg-background px-2.5 py-1 shadow-xs">
-                                <input
-                                    type="date"
-                                    aria-label="Dari"
-                                    value={koranAwal}
-                                    onChange={(e) =>
-                                        setKoranAwal(e.target.value)
-                                    }
-                                    className="min-w-0 bg-transparent text-xs text-foreground outline-none dark:[color-scheme:dark]"
-                                />
-                                <span className="text-xs text-muted-foreground">
-                                    —
-                                </span>
-                                <input
-                                    type="date"
-                                    aria-label="Sampai"
-                                    value={koranAkhir}
-                                    onChange={(e) =>
-                                        setKoranAkhir(e.target.value)
-                                    }
-                                    className="min-w-0 bg-transparent text-xs text-foreground outline-none dark:[color-scheme:dark]"
-                                />
-                            </div>
                             <button
                                 type="button"
                                 onClick={bukaKoran}
-                                disabled={!koranValid}
+                                disabled={!rangeValid}
                                 title={
-                                    koranValid
-                                        ? 'Cetak mutasi rekening (PDF)'
+                                    rangeValid
+                                        ? 'Cetak mutasi rekening sesuai filter tanggal (PDF)'
                                         : 'Tanggal awal melebihi tanggal akhir'
                                 }
                                 className={cn(
