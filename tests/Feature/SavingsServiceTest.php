@@ -217,7 +217,7 @@ class SavingsServiceTest extends LegacyTestCase
         $this->assertNull($rek->setoran_minimum);
         $this->assertNull($rek->setoran_awal);
         $this->assertNull($rek->no_alternatif);
-        $this->assertNull($rek->userid);
+        $this->assertSame(20025, (int) $rek->userid);
         $this->assertSame('874', (string) $rek->kode_bi_pemilik);
         $this->assertSame('001', (string) $rek->kode_group1);
         $this->assertSame('001', (string) $rek->kode_group2);

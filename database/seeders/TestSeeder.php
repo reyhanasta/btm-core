@@ -24,11 +24,44 @@ class TestSeeder extends Seeder
                 `SUKU_BUNGA_DEFAULT` decimal(5,2) DEFAULT NULL,
                 `PPH_DEFAULT` decimal(5,2) DEFAULT NULL,
                 `KODE_PERK_HUTANG_POKOK` char(20) DEFAULT NULL,
+                `KODE_PERK_HUTANG_BUNGA` char(20) DEFAULT NULL,
+                `KODE_PERK_BIAYA_BUNGA` char(20) DEFAULT NULL,
+                `KODE_PERK_PAJAK_BUNGA` char(20) DEFAULT NULL,
                 `KODE_PERK_KAS` char(20) DEFAULT NULL,
                 `KODE_PERK_PEND_ADM` char(20) DEFAULT NULL,
+                `KODE_PERK_PEND_PENUTUPAN` char(20) DEFAULT NULL,
+                `KODE_PERK_KEWAJIBAN_SEGERA` char(20) DEFAULT NULL,
+                `KODE_PERK_INSENTIF` char(20) DEFAULT NULL,
+                `KODE_PERK_BUNGA_KS` char(20) DEFAULT NULL,
                 `SETORAN_MINIMUM_DEFAULT` decimal(18,2) DEFAULT NULL,
                 `SALDO_MINIMUM_DEFAULT` decimal(18,2) DEFAULT NULL,
+                `SALDO_MIN_BUNGA` decimal(18,2) DEFAULT NULL,
+                `ADM_PER_BULAN` decimal(18,2) DEFAULT NULL,
+                `TYPE_BUNGA` char(35) DEFAULT NULL,
                 `KODE_KANTOR` char(4) DEFAULT NULL
+            ) ENGINE=MyISAM DEFAULT CHARSET=latin1'
+        );
+
+        // Tabel produk pembiayaan juga belum ada di DB test minimal.
+        $legacy->unprepared('DROP TABLE IF EXISTS `kre_produk`');
+        $legacy->unprepared(
+            'CREATE TABLE `kre_produk` (
+                `kode_produk` char(5) NOT NULL,
+                `DESKRIPSI_PRODUK` char(40) DEFAULT NULL,
+                `TYPE_KREDIT_DEFAULT` char(3) DEFAULT NULL,
+                `KODE_PERK_KREDIT` char(20) DEFAULT NULL,
+                `KODE_PERK_PROVISI` char(20) DEFAULT NULL,
+                `KODE_PERK_MATERAI` char(20) DEFAULT NULL,
+                `KODE_PERK_NOTARIEL` char(20) DEFAULT NULL,
+                `KODE_PERK_PREMI` char(20) DEFAULT NULL,
+                `KODE_PERK_ADM_LAINNYA` char(20) DEFAULT NULL,
+                `KODE_PERK_BUNGA` char(20) DEFAULT NULL,
+                `KODE_PERK_DENDA` char(20) DEFAULT NULL,
+                `KODE_PERK_BUNGA_YAD` char(20) DEFAULT NULL,
+                `KODE_PERK_BIAYA_BUNGA` char(20) DEFAULT NULL,
+                `KODE_PERK_TITIPAN_ANGSURAN` char(20) DEFAULT NULL,
+                `KODE_PERK_PPAP` char(20) DEFAULT NULL,
+                `KODE_PERK_KAS` char(20) DEFAULT NULL
             ) ENGINE=MyISAM DEFAULT CHARSET=latin1'
         );
 

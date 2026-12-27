@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\BtmException;
 use App\Exceptions\NasabahTerpakaiException;
+use App\Legacy\IbsSettings;
 use App\Legacy\LegacyLock;
 use App\Models\BtmSetting;
 use App\Models\Nasabah;
@@ -19,6 +20,8 @@ class CustomerService
         'propinsi', 'sandi_pekerjaan', 'alamat_ktp', 'alamat_surat', 'email', 'hp',
         'tempat_bekerja', 'nama_kantor', 'kodepos', 'npwp', 'nama_ibu_kandung', 'nama_alias',
     ];
+
+    public function __construct(private readonly IbsSettings $settings) {}
 
     public function paginate(string $search = ''): LengthAwarePaginator
     {
@@ -81,6 +84,7 @@ class CustomerService
             $nasabah->tgl_register = $tgl ?? date('Y-m-d');
             $nasabah->kode_kantor = BtmSetting::get('kode_kantor', '06');
             $nasabah->userid = $userId;
+            $nasabah->verifikasi = $this->settings->cssVerifikasiData();
             $nasabah->save();
 
             return $nasabah->fresh();

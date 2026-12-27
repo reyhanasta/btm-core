@@ -54,6 +54,11 @@ class IbsSettings
         return $this->verificationFlag($this->get('TAB_VERIFIKASI_TRANSAKSI', 'OTOMATIS'));
     }
 
+    public function cssVerifikasiData(): string
+    {
+        return $this->verificationFlag($this->get('CSS_VERIFIKASI_DATA', 'OTOMATIS'));
+    }
+
     public function tabBackdateAllowed(): bool
     {
         return strtoupper((string) $this->get('TAB_TRANSAKSI_BACK_DATE', 'TIDAK')) === 'YA';

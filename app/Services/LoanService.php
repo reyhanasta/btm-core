@@ -61,6 +61,8 @@ class LoanService
                     $query->where('nama_nasabah', 'like', "%{$search}%")
                         ->orWhere('nasabah_id', 'like', "%{$search}%");
                 })
+                // NULL = data lama terverifikasi; hanya '0' yang menunggu verifikasi.
+                ->where(fn ($query) => $query->whereNull('verifikasi')->orWhere('verifikasi', '!=', '0'))
                 ->orderBy('nasabah_id')
                 ->limit(20)
                 ->get();
@@ -134,6 +136,9 @@ class LoanService
             if (! $nasabah) {
                 throw new BtmException("Nasabah {$nasabahId} tidak ditemukan.");
             }
+            if (trim((string) $nasabah->verifikasi) === '0') {
+                throw new BtmException("Nasabah {$nasabahId} belum diverifikasi. Verifikasi data nasabah terlebih dahulu.");
+            }
 
             $integrasi = KreIntegrasi::query()->where('kode_integrasi', $kodeIntegrasi)->first();
             if (! $integrasi) {
@@ -166,6 +171,7 @@ class LoanService
             $kredit->tgl_jatuh_tempo = $jatuhTempo;
             $kredit->pokok_saldo_akhir = $jmlPinjaman;
             $kredit->status = 1;
+            $kredit->verifikasi = '1';
             $kredit->kode_kantor = $kantor;
             $kredit->userid = $userId;
             $kredit->save();
@@ -238,6 +244,9 @@ class LoanService
             }
             if ((int) $kredit->status !== 1) {
                 throw RekeningTutupException::make($noRekening, 'kredit');
+            }
+            if (trim((string) $kredit->verifikasi) === '0') {
+                throw new BtmException("Rekening kredit {$noRekening} belum diverifikasi.");
             }
 
             $sisa = (float) $kredit->pokok_saldo_akhir;

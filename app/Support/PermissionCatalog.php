@@ -16,6 +16,7 @@ final class PermissionCatalog
         'users.manage' => 'Kelola pengguna (tambah, ubah, nonaktifkan, hapus)',
         'roles.manage' => 'Kelola role dan penetapan izin',
         'activity_logs.view' => 'Lihat log aktivitas pengguna (audit)',
+        'verification.manage' => 'Verifikasi data nasabah, tabungan, dan pembiayaan (maker-checker)',
     ];
 
     /**

@@ -88,6 +88,7 @@ class SavingsService
         return Tabung::query()
             ->join('nasabah', 'nasabah.nasabah_id', '=', 'tabung.nasabah_id')
             ->where('tabung.status', 1)
+            ->where(fn ($query) => $query->whereNull('tabung.verifikasi')->orWhere('tabung.verifikasi', '!=', '0'))
             ->where('tabung.no_rekening', '<>', $excludeNoRekening)
             ->where(function ($query) use ($search) {
                 $query->where('tabung.no_rekening', 'like', "%{$search}%")
@@ -202,6 +203,8 @@ class SavingsService
                     $query->where('nama_nasabah', 'like', "%{$search}%")
                         ->orWhere('nasabah_id', 'like', "%{$search}%");
                 })
+                // NULL = data lama terverifikasi; hanya '0' yang menunggu verifikasi.
+                ->where(fn ($query) => $query->whereNull('verifikasi')->orWhere('verifikasi', '!=', '0'))
                 ->orderBy('nasabah_id')
                 ->limit(20)
                 ->get();
@@ -444,6 +447,9 @@ class SavingsService
             if (! $customerRow) {
                 throw new BtmException("Nasabah {$customerId} tidak ditemukan.");
             }
+            if (trim((string) $customerRow->verifikasi) === '0') {
+                throw new BtmException("Nasabah {$customerId} belum diverifikasi. Verifikasi data nasabah terlebih dahulu.");
+            }
 
             $product = TabProduk::query()->where('kode_produk', $productCode)->first();
             if (! $product) {
@@ -464,6 +470,11 @@ class SavingsService
             }
 
             $integrasi = $this->integrationRow($conn, $kodeIntegrasi);
+
+            $verifikasi = $this->settings->tabVerifikasiRekening();
+            if ($verifikasi === '0' && $initialDeposit > 0) {
+                throw new BtmException('Rekening tabungan baru belum diverifikasi; setoran awal tidak dapat dilakukan sebelum verifikasi.');
+            }
 
             if ($initialDeposit > 0) {
                 $this->cashAccount($product, $integrasi);
@@ -490,9 +501,10 @@ class SavingsService
             $account->kode_group2 = '001';
             $account->kode_group3 = '001';
             $account->adm_per_bln = 0;
-            $account->verifikasi = $this->settings->tabVerifikasiRekening();
+            $account->verifikasi = $verifikasi;
             $account->status = 1;
             $account->kode_kantor = $officeCode;
+            $account->userid = $userId;
             $account->save();
 
             if ($initialDeposit > 0) {
@@ -783,6 +795,10 @@ class SavingsService
         $rek = Tabung::query()->where('no_rekening', $noRekening)->first();
         if (! $rek) {
             throw new BtmException("Rekening tabungan {$noRekening} tidak ditemukan.");
+        }
+
+        if (trim((string) $rek->verifikasi) === '0') {
+            throw new BtmException("Rekening tabungan {$noRekening} belum diverifikasi.");
         }
 
         if ((int) $rek->status !== 1) {

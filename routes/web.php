@@ -6,10 +6,12 @@ use App\Http\Controllers\GlController;
 use App\Http\Controllers\KreditController;
 use App\Http\Controllers\KuitansiController;
 use App\Http\Controllers\NasabahController;
+use App\Http\Controllers\ProductDefinitionController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SppController;
 use App\Http\Controllers\TabunganController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\VerificationController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -96,6 +98,31 @@ Route::middleware(['auth'])->group(function () {
     // --- Log aktivitas pengguna (audit) ---
     Route::middleware('permission:activity_logs.view')->group(function () {
         Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
+    });
+
+    // --- Definisi produk & integrasi COA ---
+    Route::middleware('permission:settings.manage')->group(function () {
+        Route::get('/master/produk', [ProductDefinitionController::class, 'index'])->name('master.products');
+        Route::get('/master/produk/{type}/create', [ProductDefinitionController::class, 'create'])
+            ->where('type', 'tab-produk|tab-integrasi|kre-produk|kre-integrasi')
+            ->name('master.products.create');
+        Route::post('/master/produk/{type}', [ProductDefinitionController::class, 'store'])
+            ->where('type', 'tab-produk|tab-integrasi|kre-produk|kre-integrasi')
+            ->name('master.products.store');
+        Route::get('/master/produk/{type}/{key}/edit', [ProductDefinitionController::class, 'edit'])
+            ->where('type', 'tab-produk|tab-integrasi|kre-produk|kre-integrasi')
+            ->name('master.products.edit');
+        Route::put('/master/produk/{type}/{key}', [ProductDefinitionController::class, 'update'])
+            ->where('type', 'tab-produk|tab-integrasi|kre-produk|kre-integrasi')
+            ->name('master.products.update');
+    });
+
+    // --- Verifikasi data master (maker-checker) ---
+    Route::middleware('permission:verification.manage')->group(function () {
+        Route::get('/verifikasi', [VerificationController::class, 'index'])->name('verification.index');
+        Route::post('/verifikasi/nasabah/{nasabah}', [VerificationController::class, 'verifyNasabah'])->name('verification.nasabah');
+        Route::post('/verifikasi/tabungan/{noRekening}', [VerificationController::class, 'verifyTabungan'])->name('verification.tabungan');
+        Route::post('/verifikasi/kredit/{noRekening}', [VerificationController::class, 'verifyKredit'])->name('verification.kredit');
     });
 });
 

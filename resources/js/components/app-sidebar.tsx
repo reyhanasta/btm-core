@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import {
     ArrowLeftRight,
+    BadgeCheck,
     BookOpen,
     Contact,
     FileSignature,
@@ -8,6 +9,7 @@ import {
     Landmark,
     LayoutGrid,
     ListTree,
+    Package,
     PiggyBank,
     Scale,
     Settings,
@@ -48,6 +50,12 @@ const mainNavGroups: NavGroup[] = [
             },
             { title: 'Pembiayaan', href: '/kredit', icon: Landmark },
             { title: 'Akad', href: '/spp', icon: FileSignature },
+            {
+                title: 'Verifikasi Data',
+                href: '/verifikasi',
+                icon: BadgeCheck,
+                permission: 'verification.manage',
+            },
         ],
     },
     {
@@ -87,6 +95,12 @@ const mainNavGroups: NavGroup[] = [
                 title: 'Pihak SPP',
                 href: '/settings/pihak',
                 icon: Contact,
+                permission: 'settings.manage',
+            },
+            {
+                title: 'Definisi Produk',
+                href: '/master/produk',
+                icon: Package,
                 permission: 'settings.manage',
             },
             {
