@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\AngsuranKelebihanException;
 use App\Exceptions\BtmException;
 use App\Exceptions\RekeningTutupException;
+use App\Legacy\IbsSettings;
 use App\Legacy\IdGenerator;
 use App\Legacy\LegacyLock;
 use App\Models\BtmSetting;
@@ -27,7 +28,10 @@ class LoanService
         'kredit', 'kretrans', 'kre_integrasi', 'nasabah', 'transaksi_master', 'transaksi_detail',
     ];
 
-    public function __construct(private readonly JournalService $journal) {}
+    public function __construct(
+        private readonly JournalService $journal,
+        private readonly IbsSettings $settings,
+    ) {}
 
     public function paginate(string $search = '', mixed $status = null): LengthAwarePaginator
     {
@@ -159,6 +163,8 @@ class LoanService
             throw new BtmException('Format tanggal harus YYYY-MM-DD.');
         }
 
+        $this->settings->assertPeriodOpen($tgl, 'Realisasi');
+
         return LegacyLock::run(self::LOCK_TABLES, function () use ($nasabahId, $jmlPinjaman, $jmlAngsuran, $sukuBunga, $tgl, $jam, $kodeIntegrasi, $userId) {
             $conn = DB::connection('legacy');
 
@@ -278,6 +284,8 @@ class LoanService
             if (trim((string) $kredit->verifikasi) === '0') {
                 throw new BtmException("Rekening kredit {$noRekening} belum diverifikasi.");
             }
+
+            $this->settings->assertPeriodOpen($tgl, 'Angsuran');
 
             $sisa = (float) $kredit->pokok_saldo_akhir;
             if ($pokok > $sisa + 0.005) {

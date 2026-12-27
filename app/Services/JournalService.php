@@ -25,7 +25,7 @@ class JournalService
      * @param  list<array{kode_perk: string, debet: float|int|string, kredit: float|int|string}>  $rows
      * @return int trans_id master yang dibuat
      */
-    public function post(int $transIdSource, string $modul, string $tgl, string $uraian, array $rows, int $userId, ?string $noBukti = null): int
+    public function post(?int $transIdSource, string $modul, string $tgl, string $uraian, array $rows, int $userId, ?string $noBukti = null, ?string $kodeJurnal = null): int
     {
         $sumDebet = 0.0;
         $sumKredit = 0.0;
@@ -67,7 +67,7 @@ class JournalService
 
         $conn->table('transaksi_master')->insert([
             'trans_id' => $masterId,
-            'kode_jurnal' => $modul,
+            'kode_jurnal' => $kodeJurnal ?? $modul,
             'no_bukti' => $noBukti === null ? '' : LegacyText::cut(trim($noBukti), 20),
             'tgl_trans' => $tgl,
             'uraian' => LegacyText::cut($uraian, 110), // cp1252 + max 110 char (kolom char(110))

@@ -3,6 +3,7 @@
 namespace App\Legacy;
 
 use App\Exceptions\BtmException;
+use App\Models\BtmSetting;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -82,19 +83,39 @@ class IbsSettings
             }
         }
 
+        $accountingLock = $this->accountingPeriodLock();
+        if ($accountingLock !== null) {
+            $dates[] = $accountingLock;
+        }
+
         return $dates === [] ? null : max($dates);
     }
 
-    public function assertTransactionDate(string $tgl, string $label = 'Transaksi'): void
+    /** Tanggal kunci periode dari setting aplikasi (btm_core.btm_settings). */
+    public function accountingPeriodLock(): ?string
+    {
+        try {
+            return $this->parseDate(BtmSetting::get('accounting_period_lock'));
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /** Kode akun laba ditahan tujuan jurnal tutup buku (ACC_KODE_PERK_LABA_TAHUN_LALU). */
+    public function labaDitahanAccount(): string
+    {
+        return (string) ($this->get('ACC_KODE_PERK_LABA_TAHUN_LALU', '30104') ?? '30104');
+    }
+
+    /** Validasi tanggal tidak melebihi hari ini dan tidak masuk periode tutup buku. */
+    public function assertPeriodOpen(string $tgl, string $label = 'Transaksi'): void
     {
         if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $tgl)
             || ! checkdate((int) substr($tgl, 5, 2), (int) substr($tgl, 8, 2), (int) substr($tgl, 0, 4))) {
             throw new BtmException('Format tanggal harus YYYY-MM-DD.');
         }
 
-        $today = date('Y-m-d');
-
-        if ($tgl > $today) {
+        if ($tgl > date('Y-m-d')) {
             throw new BtmException("{$label} tanggal {$tgl} tidak boleh melebihi hari ini.");
         }
 
@@ -102,8 +123,13 @@ class IbsSettings
         if ($cutoff !== null && $tgl <= $cutoff) {
             throw new BtmException("{$label} tanggal {$tgl} ditolak — tutup buku IBS sudah sampai {$cutoff}.");
         }
+    }
 
-        if ($tgl < $today && ! $this->tabBackdateAllowed()) {
+    public function assertTransactionDate(string $tgl, string $label = 'Transaksi'): void
+    {
+        $this->assertPeriodOpen($tgl, $label);
+
+        if ($tgl < date('Y-m-d') && ! $this->tabBackdateAllowed()) {
             throw new BtmException("{$label} backdate ({$tgl}) tidak diizinkan oleh parameter IBS TAB_TRANSAKSI_BACK_DATE.");
         }
     }

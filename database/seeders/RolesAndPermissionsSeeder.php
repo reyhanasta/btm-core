@@ -20,6 +20,7 @@ class RolesAndPermissionsSeeder extends Seeder
         'roles.manage' => ['admin'],
         'activity_logs.view' => ['admin'],
         'verification.manage' => ['admin'],
+        'accounting.manage' => ['admin', 'akuntansi'],
     ];
 
     /** @var list<string> */

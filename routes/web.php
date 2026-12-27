@@ -1,10 +1,13 @@
 <?php
 
+use App\Http\Controllers\AccountingPeriodController;
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\CoaController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GlController;
 use App\Http\Controllers\KreditController;
 use App\Http\Controllers\KuitansiController;
+use App\Http\Controllers\ManualJournalController;
 use App\Http\Controllers\NasabahController;
 use App\Http\Controllers\ProductDefinitionController;
 use App\Http\Controllers\RoleController;
@@ -80,7 +83,26 @@ Route::middleware(['auth'])->group(function () {
     // --- GL (baca) ---
     Route::get('/gl/neraca-percobaan', [GlController::class, 'trialBalance'])->name('gl.neraca-percobaan');
     Route::get('/gl/buku-besar', [GlController::class, 'generalLedger'])->name('gl.buku-besar');
+    Route::get('/gl/neraca', [GlController::class, 'balanceSheet'])->name('gl.neraca');
+    Route::get('/gl/laba-rugi', [GlController::class, 'incomeStatement'])->name('gl.laba-rugi');
     Route::get('/gl/jurnal', [GlController::class, 'journal'])->name('gl.jurnal');
+
+    // --- Manajemen akuntansi: COA, jurnal manual, tutup buku ---
+    Route::middleware('permission:accounting.manage')->group(function () {
+        Route::get('/gl/perkiraan', [CoaController::class, 'index'])->name('coa.index');
+        Route::get('/gl/perkiraan/create', [CoaController::class, 'create'])->name('coa.create');
+        Route::post('/gl/perkiraan', [CoaController::class, 'store'])->name('coa.store');
+        Route::get('/gl/perkiraan/{kodePerk}/edit', [CoaController::class, 'edit'])->where('kodePerk', '[A-Za-z0-9]+')->name('coa.edit');
+        Route::put('/gl/perkiraan/{kodePerk}', [CoaController::class, 'update'])->where('kodePerk', '[A-Za-z0-9]+')->name('coa.update');
+        Route::delete('/gl/perkiraan/{kodePerk}', [CoaController::class, 'destroy'])->where('kodePerk', '[A-Za-z0-9]+')->name('coa.destroy');
+
+        Route::get('/gl/jurnal/create', [ManualJournalController::class, 'create'])->name('gl.jurnal.create');
+        Route::post('/gl/jurnal', [ManualJournalController::class, 'store'])->name('gl.jurnal.store');
+
+        Route::get('/gl/tutup-buku', [AccountingPeriodController::class, 'edit'])->name('accounting.period.edit');
+        Route::post('/gl/tutup-buku', [AccountingPeriodController::class, 'close'])->name('accounting.period.close');
+        Route::post('/gl/tutup-buku/kunci', [AccountingPeriodController::class, 'lock'])->name('accounting.period.lock');
+    });
 
     // --- SPP (Surat Perintah Pembayaran) ---
     Route::get('/spp', [SppController::class, 'index'])->name('spp.index');
