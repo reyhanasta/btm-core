@@ -14,7 +14,22 @@ export type NavItem = {
     permission?: string;
 };
 
-export type NavGroup = {
+export type NavSubItem = {
     title: string;
-    items: NavItem[];
+    href: NonNullable<InertiaLinkProps['href']>;
+    permission?: string;
+    badge?: string;
+};
+
+export type SidebarNavItem = {
+    title: string;
+    icon?: LucideIcon | null;
+    href?: NonNullable<InertiaLinkProps['href']>;
+    permission?: string;
+    items?: NavSubItem[];
+};
+
+export type SidebarNavGroup = {
+    title: string;
+    items: SidebarNavItem[];
 };
