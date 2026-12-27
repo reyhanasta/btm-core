@@ -84,6 +84,7 @@ class TabunganController extends Controller
         ]);
 
         $userId = $this->legacyUserId();
+        $initialDeposit = round((float) ($data['setoran_awal'] ?? 0), 2);
 
         try {
             $audit = $this->audit->start('tabungan.buka', $data, $userId);
@@ -94,7 +95,7 @@ class TabunganController extends Controller
         try {
             $rek = $this->service->open(
                 $data['nasabah_id'],
-                (float) ($data['setoran_awal'] ?? 0),
+                $initialDeposit,
                 date('Y-m-d'),
                 $userId,
                 $data['kode_produk'] ?? null,
@@ -113,9 +114,35 @@ class TabunganController extends Controller
             throw $e;
         }
 
-        $this->audit->success($audit, $rek);
+        $openingDeposit = $initialDeposit > 0
+            ? $this->service->openingDepositTransaction($rek->no_rekening)
+            : null;
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => "Rekening tabungan {$rek->no_rekening} berhasil dibuka."]);
+        $this->audit->success($audit, $rek, $openingDeposit !== null
+            ? [
+                'tabtrans_id' => $openingDeposit->tabtrans_id,
+                'nominal' => $initialDeposit,
+                'adm' => round((float) ($openingDeposit->adm_penutupan ?? 0), 2),
+                'kuitansi' => $openingDeposit->kuitansi,
+            ]
+            : [
+                'nominal' => 0,
+                'adm' => 0,
+                'kuitansi' => null,
+            ]);
+
+        if ($openingDeposit !== null) {
+            $receiptNumber = $this->receiptNumber($openingDeposit->kuitansi, (int) $openingDeposit->tabtrans_id);
+            Inertia::flash('toast', ['type' => 'success', 'message' => "Rekening tabungan {$rek->no_rekening} berhasil dibuka. Kuitansi {$receiptNumber}."]);
+            Inertia::flash('receipt', [
+                'modul' => 'tab',
+                'id' => $openingDeposit->tabtrans_id,
+                'confirm' => true,
+                'confirmMessage' => "Cetak kuitansi {$receiptNumber} untuk rekening {$rek->no_rekening}?",
+            ]);
+        } else {
+            Inertia::flash('toast', ['type' => 'success', 'message' => "Rekening tabungan {$rek->no_rekening} berhasil dibuka."]);
+        }
 
         return redirect()->route('tabungan.show', $rek->no_rekening);
     }

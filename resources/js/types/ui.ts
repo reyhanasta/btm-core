@@ -11,6 +11,13 @@ export type FlashToast = {
     message: string;
 };
 
+export type FlashReceipt = {
+    modul?: string;
+    id?: number | string;
+    confirm?: boolean;
+    confirmMessage?: string;
+};
+
 export type AuthLayoutProps = {
     children?: ReactNode;
     name?: string;

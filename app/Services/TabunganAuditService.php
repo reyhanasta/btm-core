@@ -28,6 +28,7 @@ class TabunganAuditService
         $requestId = isset($payload['request_id']) && is_string($payload['request_id'])
             ? trim($payload['request_id'])
             : '';
+        $nominal = $payload['nominal'] ?? $payload['setoran_awal'] ?? null;
 
         try {
             return TabunganAudit::query()->create([
@@ -37,7 +38,7 @@ class TabunganAuditService
                 'action' => $action,
                 'no_rekening' => $noRekening,
                 'no_rekening_tujuan' => $noRekeningTujuan,
-                'nominal' => isset($payload['nominal']) ? round((float) $payload['nominal'], 2) : null,
+                'nominal' => $nominal !== null && $nominal !== '' ? round((float) $nominal, 2) : null,
                 'adm' => isset($payload['adm']) ? round((float) $payload['adm'], 2) : null,
                 'status' => 'pending',
                 'payload' => $payload,

@@ -23,6 +23,23 @@ abstract class TestCase extends BaseTestCase
 
             return $this;
         });
+
+        TestResponse::macro('assertReceipt', function (int $id, string $modul = 'tab', ?bool $confirm = null, ?string $confirmMessage = null) {
+            $flash = $this->session()->get(SessionKey::FLASH_DATA);
+
+            Assert::assertIsArray($flash);
+            Assert::assertSame($modul, $flash['receipt']['modul'] ?? null);
+            Assert::assertEquals($id, $flash['receipt']['id'] ?? null);
+
+            if ($confirm !== null) {
+                Assert::assertSame($confirm, $flash['receipt']['confirm'] ?? null);
+            }
+            if ($confirmMessage !== null) {
+                Assert::assertSame($confirmMessage, $flash['receipt']['confirmMessage'] ?? null);
+            }
+
+            return $this;
+        });
     }
 
     protected function skipUnlessFortifyHas(string $feature, ?string $message = null): void

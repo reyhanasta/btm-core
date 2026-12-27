@@ -10,6 +10,7 @@ use App\Models\Tabung;
 use App\Models\User;
 use App\Services\SavingsService;
 use Illuminate\Support\Facades\DB;
+use Inertia\Support\SessionKey;
 use Inertia\Testing\AssertableInertia;
 use Spatie\Permission\Models\Role;
 use Tests\LegacyTestCase;
@@ -89,6 +90,74 @@ class TabunganParityTest extends LegacyTestCase
         $this->assertSame('001', (string) $rek->kode_group3);
         $this->assertEquals(0, (float) $rek->adm_per_bln);
         $this->assertNull($rek->userid);
+    }
+
+    public function test_buka_rekening_dengan_setoran_awal_mencatat_audit_dan_konfirmasi_kuitansi(): void
+    {
+        $this->setAdmAccount('40108');
+        $user = $this->user(20025, 'teller');
+
+        $response = $this->actingAs($user)->post('/tabungan', [
+            'nasabah_id' => '000001',
+            'kode_produk' => '100',
+            'setoran_awal' => 20000,
+            'adm' => 5000,
+            'kuitansi' => 'OPEN-001',
+            'request_id' => 'req-open-001',
+        ]);
+
+        $response->assertRedirect(route('tabungan.show', '06-100-000002'));
+
+        $trx = DB::connection('legacy')->table('tabtrans')
+            ->where('no_rekening', '06-100-000002')
+            ->where('kode_trans', '100')
+            ->first();
+        $this->assertNotNull($trx);
+        $this->assertSame('OPEN-001', $trx->kuitansi);
+
+        $response->assertToast('success', 'Rekening tabungan 06-100-000002 berhasil dibuka. Kuitansi OPEN-001.');
+        $response->assertReceipt(
+            (int) $trx->tabtrans_id,
+            'tab',
+            true,
+            'Cetak kuitansi OPEN-001 untuk rekening 06-100-000002?',
+        );
+
+        $audit = DB::table('tabungan_audits')->where('action', 'tabungan.buka')->first();
+        $this->assertNotNull($audit);
+        $this->assertSame('success', $audit->status);
+        $this->assertSame('06-100-000002', $audit->no_rekening);
+        $this->assertEquals($trx->tabtrans_id, $audit->tabtrans_id);
+        $this->assertEquals(20000, (float) $audit->nominal);
+        $this->assertEquals(5000, (float) $audit->adm);
+        $this->assertSame('OPEN-001', $audit->kuitansi);
+    }
+
+    public function test_buka_rekening_tanpa_setoran_awal_tidak_mengirim_kuitansi(): void
+    {
+        $user = $this->user(20025, 'teller');
+
+        $response = $this->actingAs($user)->post('/tabungan', [
+            'nasabah_id' => '000001',
+            'kode_produk' => '100',
+            'setoran_awal' => 0,
+            'request_id' => 'req-open-002',
+        ]);
+
+        $response->assertRedirect(route('tabungan.show', '06-100-000002'));
+        $response->assertToast('success', 'Rekening tabungan 06-100-000002 berhasil dibuka.');
+
+        $flash = $this->app['session.store']->get(SessionKey::FLASH_DATA);
+        $this->assertArrayNotHasKey('receipt', $flash ?? []);
+
+        $audit = DB::table('tabungan_audits')->where('action', 'tabungan.buka')->first();
+        $this->assertNotNull($audit);
+        $this->assertSame('success', $audit->status);
+        $this->assertNull($audit->tabtrans_id);
+        $this->assertEquals(0, (float) $audit->nominal);
+        $this->assertEquals(0, (float) $audit->adm);
+        $this->assertNull($audit->kuitansi);
+        $this->assertSame(0, DB::connection('legacy')->table('tabtrans')->count());
     }
 
     public function test_buka_rekening_mengisi_verifikasi_manual_dari_setting(): void

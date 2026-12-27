@@ -503,6 +503,18 @@ class SavingsService
         });
     }
 
+    /**
+     * Transaksi setoran utama yang dibuat saat buka rekening dengan setoran awal.
+     */
+    public function openingDepositTransaction(string $noRekening): ?Tabtrans
+    {
+        return Tabtrans::query()
+            ->where('no_rekening', $noRekening)
+            ->where('kode_trans', '100')
+            ->orderByDesc('tabtrans_id')
+            ->first();
+    }
+
     public function depositCash(
         string $noRekening,
         float $nominal,
