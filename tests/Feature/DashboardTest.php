@@ -6,6 +6,7 @@ use App\Legacy\IbsSettings;
 use App\Models\User;
 use App\Services\LoanService;
 use App\Services\SavingsService;
+use App\Services\VerificationService;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
 use Tests\LegacyTestCase;
@@ -15,7 +16,6 @@ class DashboardTest extends LegacyTestCase
     private function user(): User
     {
         $user = User::factory()->create([
-            'legacy_user_id' => 20025,
             'email_verified_at' => now(),
         ]);
         $user->assignRole(Role::findOrCreate('teller', 'web'));
@@ -54,12 +54,15 @@ class DashboardTest extends LegacyTestCase
         $savings->depositCash('06-100-000001', 75000, '2026-12-18', 20025);
 
         $loans = app(LoanService::class);
-        $loans->disburse([
+        $draft = $loans->createDraft([
             'nasabah_id' => '000001',
             'jml_pinjaman' => 1000000,
-            'jml_angsuran' => 10,
-            'suku_bunga' => 12,
+            'jml_angsuran' => 100,
+            'jml_mark_up' => 100000,
             'kode_integrasi' => '001',
+        ], 20025);
+        app(VerificationService::class)->verifyKredit($draft->no_rekening, 1);
+        $loans->disburseDraft($draft->no_rekening, [
             'tgl' => $today,
             'jam' => '09:00:00',
         ], 20025);

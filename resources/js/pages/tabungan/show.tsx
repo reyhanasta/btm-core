@@ -1337,8 +1337,9 @@ export default function TabunganShow({
                                 <input
                                     type="date"
                                     name="sampai"
-                                    aria-label="Filter mutasi sampai"
-                                    defaultValue={filters?.sampai ?? ''}
+                                    aria-label="Filter tanggal sampai"
+                                    value={sampai}
+                                    onChange={(e) => setSampai(e.target.value)}
                                     className="min-w-0 bg-transparent text-xs text-foreground outline-none dark:[color-scheme:dark]"
                                 />
                                 <button

@@ -61,12 +61,13 @@ class RoleManagementTest extends LegacyTestCase
                 ->has('items', 3)
                 ->where('items.0.name', 'admin')
                 ->where('items.0.is_protected', true)
-                ->has('permissions', 9)
+                ->has('permissions', 10)
                 ->where('permissions', fn (Collection $permissions) => $permissions
                     ->pluck('name')
                     ->contains('users.manage')
                     && $permissions->pluck('name')->contains('roles.manage')
-                    && $permissions->pluck('name')->contains('verification.manage')));
+                    && $permissions->pluck('name')->contains('verification.manage')
+                    && $permissions->pluck('name')->contains('accounting.manage')));
     }
 
     public function test_admin_bisa_membuat_role_dengan_izin(): void

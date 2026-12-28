@@ -142,4 +142,107 @@ class LedgerService
 
         return $masters;
     }
+
+    /**
+     * Neraca posisi saldo saat ini: aset = kewajiban + modal + laba/rugi berjalan.
+     *
+     * @return array<string, mixed>
+     */
+    public function balanceSheet(): array
+    {
+        $rows = $this->accountRows();
+        $asetTotal = $this->topLevelTotal($rows, ['HARTA', 'PAJAK']);
+        $kewajibanTotal = $this->topLevelTotal($rows, ['KEWAJIBAN']);
+        $modalTotal = $this->topLevelTotal($rows, ['MODAL', 'LABA RUGI']);
+        $labaBerjalan = round(
+            $this->topLevelTotal($rows, ['PENDAPATAN']) - $this->topLevelTotal($rows, ['BIAYA']),
+            2,
+        );
+        $totalPasiva = round($kewajibanTotal + $modalTotal + $labaBerjalan, 2);
+        $selisih = round($asetTotal - $totalPasiva, 2);
+
+        return [
+            'aset' => ['rows' => $this->rowsForTypes($rows, ['HARTA', 'PAJAK']), 'total' => $asetTotal],
+            'kewajiban' => ['rows' => $this->rowsForTypes($rows, ['KEWAJIBAN']), 'total' => $kewajibanTotal],
+            'modal' => ['rows' => $this->rowsForTypes($rows, ['MODAL', 'LABA RUGI']), 'total' => $modalTotal],
+            'laba_berjalan' => $labaBerjalan,
+            'total_aset' => $asetTotal,
+            'total_pasiva' => $totalPasiva,
+            'selisih' => $selisih,
+            'seimbang' => abs($selisih) < 0.005,
+        ];
+    }
+
+    /**
+     * Laporan laba rugi posisi saldo saat ini.
+     *
+     * @return array<string, mixed>
+     */
+    public function incomeStatement(): array
+    {
+        $rows = $this->accountRows();
+        $pendapatanTotal = $this->topLevelTotal($rows, ['PENDAPATAN']);
+        $biayaTotal = $this->topLevelTotal($rows, ['BIAYA']);
+
+        return [
+            'pendapatan' => ['rows' => $this->rowsForTypes($rows, ['PENDAPATAN']), 'total' => $pendapatanTotal],
+            'biaya' => ['rows' => $this->rowsForTypes($rows, ['BIAYA']), 'total' => $biayaTotal],
+            'laba_bersih' => round($pendapatanTotal - $biayaTotal, 2),
+        ];
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function accountRows(): array
+    {
+        return Perkiraan::query()
+            ->orderBy('kode_perk')
+            ->get(['kode_perk', 'nama_perk', 'kode_induk', 'level_perk', 'type_perk', 'g_or_d', 'd_or_k', 'saldo_akhir'])
+            ->map(fn (Perkiraan $row): array => [
+                'kode_perk' => (string) $row->kode_perk,
+                'nama_perk' => (string) $row->nama_perk,
+                'kode_induk' => (string) ($row->kode_induk ?? '0'),
+                'level_perk' => (int) $row->level_perk,
+                'type_perk' => (string) ($row->type_perk ?? ''),
+                'g_or_d' => (string) ($row->g_or_d ?? ''),
+                'd_or_k' => (string) ($row->d_or_k ?? ''),
+                'saldo_akhir' => round((float) $row->saldo_akhir, 2),
+            ])
+            ->all();
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     * @param  list<string>  $types
+     * @return list<array<string, mixed>>
+     */
+    private function rowsForTypes(array $rows, array $types): array
+    {
+        return array_values(array_filter(
+            $rows,
+            fn (array $row): bool => in_array($row['type_perk'], $types, true),
+        ));
+    }
+
+    /**
+     * Jumlahkan akun puncak (level 0) agar roll-up induk tidak dihitung ganda.
+     * Bila root tidak ada, pakai level teratas yang tersedia untuk tipe tersebut.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @param  list<string>  $types
+     */
+    private function topLevelTotal(array $rows, array $types): float
+    {
+        $typed = $this->rowsForTypes($rows, $types);
+        if ($typed === []) {
+            return 0.0;
+        }
+
+        $roots = array_values(array_filter($typed, fn (array $row): bool => $row['level_perk'] === 0));
+        if ($roots === []) {
+            $minLevel = min(array_map(fn (array $row): int => $row['level_perk'], $typed));
+            $roots = array_values(array_filter($typed, fn (array $row): bool => $row['level_perk'] === $minLevel));
+        }
+
+        return round(array_sum(array_map(fn (array $row): float => (float) $row['saldo_akhir'], $roots)), 2);
+    }
 }

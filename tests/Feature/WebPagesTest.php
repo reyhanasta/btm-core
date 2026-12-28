@@ -11,10 +11,9 @@ use Tests\LegacyTestCase;
 
 class WebPagesTest extends LegacyTestCase
 {
-    private function user(string $role, int $legacyId = 1): User
+    private function user(string $role): User
     {
         $user = User::factory()->create([
-            'legacy_user_id' => $legacyId,
             'email_verified_at' => now(),
         ]);
 
@@ -32,7 +31,7 @@ class WebPagesTest extends LegacyTestCase
 
     public function test_semua_halaman_utama_bisa_dibuka_user_login(): void
     {
-        $user = $this->user('teller', 20025);
+        $user = $this->user('teller');
 
         $this->actingAs($user)->get('/dashboard')
             ->assertOk()
@@ -91,11 +90,11 @@ class WebPagesTest extends LegacyTestCase
 
     public function test_hanya_admin_boleh_tambah_edit_nasabah(): void
     {
-        $teller = $this->user('teller', 20025);
+        $teller = $this->user('teller');
         $this->actingAs($teller)->get('/nasabah/create')->assertForbidden();
         $this->actingAs($teller)->post('/nasabah', ['nama_nasabah' => 'X'])->assertForbidden();
 
-        $admin = $this->user('admin', 1);
+        $admin = $this->user('admin');
         $this->actingAs($admin)->get('/nasabah/create')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('nasabah/index')
@@ -116,7 +115,7 @@ class WebPagesTest extends LegacyTestCase
 
     public function test_simpan_nasabah_dari_sheet_kembali_ke_daftar(): void
     {
-        $admin = $this->user('admin', 1);
+        $admin = $this->user('admin');
 
         $this->actingAs($admin)->post('/nasabah', [
             'nama_nasabah' => 'NASABAH SHEET',
@@ -131,7 +130,7 @@ class WebPagesTest extends LegacyTestCase
 
     public function test_modal_realisasi_dan_pencarian_nasabah(): void
     {
-        $teller = $this->user('teller', 20025);
+        $teller = $this->user('teller');
 
         $this->actingAs($teller)->get('/kredit/create?nasabah_id=000001')
             ->assertOk()
@@ -158,13 +157,13 @@ class WebPagesTest extends LegacyTestCase
             ->assertOk()
             ->assertJsonCount(0, 'data');
 
-        $supervisor = $this->user('supervisor', 9999);
+        $supervisor = $this->user('supervisor');
         $this->actingAs($supervisor)->getJson('/kredit/nasabah')->assertForbidden();
     }
 
     public function test_akuntansi_boleh_transaksi_tapi_tidak_kelola_nasabah(): void
     {
-        $akuntansi = $this->user('akuntansi', -3070);
+        $akuntansi = $this->user('akuntansi');
 
         // transaksi tabungan & kredit diizinkan
         $this->actingAs($akuntansi)->get('/tabungan/create')->assertOk();
@@ -176,7 +175,7 @@ class WebPagesTest extends LegacyTestCase
 
     public function test_role_tidak_dikenal_bisa_baca_tapi_tidak_bisa_tulis(): void
     {
-        $supervisor = $this->user('supervisor', 9999);
+        $supervisor = $this->user('supervisor');
 
         // baca tetap terbuka untuk role apa pun (seperti sebelumnya)
         $this->actingAs($supervisor)->get('/dashboard')->assertOk();
@@ -192,7 +191,7 @@ class WebPagesTest extends LegacyTestCase
 
     public function test_props_inertia_membagikan_roles_dan_permissions(): void
     {
-        $teller = $this->user('teller', 20025);
+        $teller = $this->user('teller');
 
         $this->actingAs($teller)->get('/dashboard')
             ->assertOk()
@@ -202,7 +201,7 @@ class WebPagesTest extends LegacyTestCase
                     && $permissions->contains('kredit.transact')
                     && ! $permissions->contains('nasabah.manage')));
 
-        $admin = $this->user('admin', 1);
+        $admin = $this->user('admin');
         $this->actingAs($admin)->get('/dashboard')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('dashboard')
@@ -212,7 +211,7 @@ class WebPagesTest extends LegacyTestCase
 
     public function test_alur_http_buka_rekening_setoran_tarikan_transfer_dan_kuitansi(): void
     {
-        $teller = $this->user('teller', 20025);
+        $teller = $this->user('teller');
 
         // buka rekening dengan setoran awal
         $this->actingAs($teller)->post('/tabungan', [
@@ -265,29 +264,59 @@ class WebPagesTest extends LegacyTestCase
 
     public function test_alur_http_realisasi_dan_angsuran_kredit_serta_kuitansi(): void
     {
-        $teller = $this->user('teller', 20025);
+        $teller = $this->user('teller');
+        $admin = $this->user('admin');
 
         $this->actingAs($teller)->post('/kredit', [
             'nasabah_id' => '000001',
             'jml_pinjaman' => 1000000,
-            'jml_angsuran' => 10,
-            'suku_bunga' => 12,
+            'jml_angsuran' => 100,
+            'jml_mark_up' => 100000,
             'kode_integrasi' => '001',
-        ])->assertRedirect(route('kredit.show', '06-001-000002'));
+        ])->assertRedirect(route('kredit.show', '06-001-000002'))
+            ->assertToast('success', 'Draft pembiayaan 06-001-000002 berhasil disimpan dan menunggu verifikasi.');
+
+        $draft = DB::connection('legacy')->table('kredit')->where('no_rekening', '06-001-000002')->first();
+        $this->assertNotNull($draft);
+        $this->assertSame(0, (int) $draft->status);
+        $this->assertSame('0', $draft->verifikasi);
+        $this->assertEquals(100000, (float) $draft->jml_mark_up);
+        $this->assertEquals(0, (float) $draft->perc_denda);
+        $this->assertSame(0, DB::connection('legacy')->table('kretrans')->where('no_rekening', '06-001-000002')->count());
+
+        // Draft belum diverifikasi → realisasi ditolak.
+        $this->actingAs($teller)->from('/kredit/06-001-000002')
+            ->post('/kredit/06-001-000002/realisasi')
+            ->assertRedirect('/kredit/06-001-000002')
+            ->assertSessionHasErrors('btm');
+
+        $this->actingAs($admin)->from('/verifikasi')
+            ->post('/verifikasi/kredit/06-001-000002')
+            ->assertRedirect('/verifikasi')
+            ->assertToast('success', 'Rekening pembiayaan 06-001-000002 berhasil diverifikasi.');
+        $this->assertSame(0, (int) DB::connection('legacy')->table('kredit')->where('no_rekening', '06-001-000002')->value('status'));
+
+        $this->actingAs($teller)->post('/kredit/06-001-000002/realisasi')
+            ->assertRedirect(route('kredit.show', '06-001-000002'))
+            ->assertToast('success', 'Pembiayaan 06-001-000002 berhasil direalisasikan.');
 
         $kredit = DB::connection('legacy')->table('kredit')->where('no_rekening', '06-001-000002')->first();
-        $this->assertNotNull($kredit);
+        $this->assertSame(1, (int) $kredit->status);
+        $this->assertSame('1', $kredit->verifikasi);
+        $this->assertSame(date('Y-m-d'), $kredit->tgl_realisasi);
+        $this->assertSame(101, DB::connection('legacy')->table('kretrans')->where('no_rekening', '06-001-000002')->count());
 
-        // angsuran ke-1 pada rekening fixture
+        // angsuran ke-1 pada rekening fixture; denda dari request diabaikan (tanpa denda keterlambatan)
         $angsuran = $this->actingAs($teller)->post('/kredit/06-001-000001/angsuran', [
             'pokok' => 50000,
             'bunga' => 5000,
-            'denda' => 0,
+            'denda' => 9999,
         ])->assertRedirect(route('kredit.show', '06-001-000001'));
 
         $trx = DB::connection('legacy')->table('kretrans')->where('no_rekening', '06-001-000001')->first();
         $this->assertNotNull($trx);
         $this->assertSame(1, (int) $trx->angsuran_ke);
+        $this->assertEquals(0, (float) $trx->denda);
         $angsuran->assertToast('success', "Angsuran ke-{$trx->angsuran_ke} berhasil. Kuitansi {$trx->kuitansi}.");
 
         $this->actingAs($teller)->get("/kuitansi/kre/{$trx->kretrans_id}")
@@ -305,7 +334,7 @@ class WebPagesTest extends LegacyTestCase
 
     public function test_halaman_gl_buku_besar_menampilkan_mutasi_transaksi_baru(): void
     {
-        $teller = $this->user('teller', 20025);
+        $teller = $this->user('teller');
         $this->actingAs($teller)->post('/tabungan/06-100-000001/setoran', ['nominal' => 50000])->assertRedirect();
 
         $today = date('Y-m-d');
@@ -328,7 +357,7 @@ class WebPagesTest extends LegacyTestCase
 
     public function test_rekening_tidak_ditemukan_404(): void
     {
-        $user = $this->user('teller', 20025);
+        $user = $this->user('teller');
 
         $this->actingAs($user)->get('/tabungan/06-100-999999')->assertNotFound();
         $this->actingAs($user)->get('/kredit/06-001-999999')->assertNotFound();

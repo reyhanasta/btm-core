@@ -9,12 +9,9 @@ use Tests\LegacyTestCase;
 
 class CalculationTest extends LegacyTestCase
 {
-    private static int $legacyId = 0;
-
     private function user(?string $role = null): User
     {
         $user = User::factory()->create([
-            'legacy_user_id' => ++self::$legacyId,
             'email_verified_at' => now(),
         ]);
 

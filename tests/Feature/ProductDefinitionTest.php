@@ -14,10 +14,9 @@ class ProductDefinitionTest extends LegacyTestCase
 {
     private const TGL = '2026-12-19';
 
-    private function user(string $role, int $legacyId = 1): User
+    private function user(string $role): User
     {
         $user = User::factory()->create([
-            'legacy_user_id' => $legacyId,
             'email_verified_at' => now(),
         ]);
 
@@ -43,20 +42,20 @@ class ProductDefinitionTest extends LegacyTestCase
     {
         $this->get('/master/produk')->assertRedirect(route('login'));
 
-        $teller = $this->user('teller', 20025);
+        $teller = $this->user('teller');
         $this->actingAs($teller)->get('/master/produk')->assertForbidden();
         $this->actingAs($teller)->post('/master/produk/tab-integrasi', [
             'kode_integrasi' => '200',
             'deskripsi_integrasi' => 'BARU',
         ])->assertForbidden();
 
-        $akuntansi = $this->user('akuntansi', -3070);
+        $akuntansi = $this->user('akuntansi');
         $this->actingAs($akuntansi)->get('/master/produk')->assertForbidden();
     }
 
     public function test_admin_melihat_definisi_produk_fixture(): void
     {
-        $admin = $this->user('admin', 1);
+        $admin = $this->user('admin');
 
         $this->actingAs($admin)->get('/master/produk')
             ->assertOk()
@@ -69,7 +68,7 @@ class ProductDefinitionTest extends LegacyTestCase
 
     public function test_admin_membuat_integrasi_tabungan_dengan_pemetaan_coa_dan_dipakai_buka_rekening(): void
     {
-        $admin = $this->user('admin', 1);
+        $admin = $this->user('admin');
 
         $this->actingAs($admin)->post('/master/produk/tab-integrasi', [
             'kode_integrasi' => '200',
@@ -95,7 +94,7 @@ class ProductDefinitionTest extends LegacyTestCase
 
     public function test_kode_coa_tidak_terdaftar_ditolak(): void
     {
-        $admin = $this->user('admin', 1);
+        $admin = $this->user('admin');
 
         $this->actingAs($admin)->from('/master/produk/tab-integrasi/create')
             ->post('/master/produk/tab-integrasi', [
@@ -111,7 +110,7 @@ class ProductDefinitionTest extends LegacyTestCase
 
     public function test_kode_duplikat_ditolak(): void
     {
-        $admin = $this->user('admin', 1);
+        $admin = $this->user('admin');
 
         $this->actingAs($admin)->from('/master/produk/tab-produk/create')
             ->post('/master/produk/tab-produk', [
@@ -124,7 +123,7 @@ class ProductDefinitionTest extends LegacyTestCase
 
     public function test_admin_mengubah_produk_tabungan_dan_pembiayaan(): void
     {
-        $admin = $this->user('admin', 1);
+        $admin = $this->user('admin');
 
         $this->actingAs($admin)->from('/master/produk/tab-produk/100/edit')
             ->put('/master/produk/tab-produk/100', [
@@ -157,7 +156,7 @@ class ProductDefinitionTest extends LegacyTestCase
 
     public function test_form_edit_tidak_ditemukan_menghasilkan_404(): void
     {
-        $admin = $this->user('admin', 1);
+        $admin = $this->user('admin');
 
         $this->actingAs($admin)->get('/master/produk/tab-produk/999/edit')->assertNotFound();
         $this->actingAs($admin)->get('/master/produk/jenis-aneh')->assertNotFound();
@@ -165,7 +164,7 @@ class ProductDefinitionTest extends LegacyTestCase
 
     public function test_product_key_must_be_route_safe(): void
     {
-        $admin = $this->user('admin', 1);
+        $admin = $this->user('admin');
 
         foreach (['A/B', 'A B', 'A.B'] as $key) {
             $this->actingAs($admin)->from('/master/produk/tab-produk/create')
@@ -182,7 +181,7 @@ class ProductDefinitionTest extends LegacyTestCase
 
     public function test_validasi_deskripsi_wajib_dan_angka_tidak_negatif(): void
     {
-        $admin = $this->user('admin', 1);
+        $admin = $this->user('admin');
 
         $this->actingAs($admin)->from('/master/produk/tab-produk/create')
             ->post('/master/produk/tab-produk', [

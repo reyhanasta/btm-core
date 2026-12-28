@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\BtmException;
+use App\Legacy\LegacyUsers;
 use App\Services\CustomerService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -40,7 +41,7 @@ class NasabahController extends Controller
         $data = $this->validated($request);
 
         try {
-            $nasabah = $this->service->create($data, $this->legacyUserId());
+            $nasabah = $this->service->create($data, LegacyUsers::TELLER_USER_ID);
         } catch (BtmException $e) {
             return back()->withErrors(['btm' => $e->getMessage()])->withInput();
         }
@@ -109,10 +110,5 @@ class NasabahController extends Controller
             'nama_kantor' => ['nullable', 'string', 'max:100'],
             'keterangan' => ['nullable', 'string', 'max:100'],
         ]);
-    }
-
-    private function legacyUserId(): int
-    {
-        return (int) (auth()->user()?->legacy_user_id ?? 1);
     }
 }

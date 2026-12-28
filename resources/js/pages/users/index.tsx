@@ -14,7 +14,6 @@ type Item = {
     id: number;
     name: string;
     email: string;
-    legacy_user_id: number | null;
     is_active: boolean;
     email_verified_at: string | null;
     roles: string[];
@@ -115,12 +114,6 @@ export default function UsersIndex({
                                 <th scope="col" className="px-3 py-2">
                                     Role
                                 </th>
-                                <th
-                                    scope="col"
-                                    className="px-3 py-2 text-right"
-                                >
-                                    Legacy ID
-                                </th>
                                 <th scope="col" className="px-3 py-2">
                                     Status
                                 </th>
@@ -165,9 +158,6 @@ export default function UsersIndex({
                                                     </span>
                                                 )}
                                             </div>
-                                        </td>
-                                        <td className="px-3 py-2 text-right font-mono tabular-nums">
-                                            {item.legacy_user_id ?? '-'}
                                         </td>
                                         <td className="px-3 py-2">
                                             <Badge

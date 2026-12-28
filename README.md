@@ -15,7 +15,7 @@ Sistem core **microbanking koperasi syariah** (tabungan, pembiayaan, akuntansi d
 
 | Koneksi  | `.env`        | Database                                    | Isi                                                                                                                                                    |
 | -------- | ------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `mysql`  | `DB_*`        | `btm_core`                                  | Tabel aplikasi baru: `btm_settings`, `users` (+ `legacy_user_id`, `is_active`), role/permission Spatie, sesi/queue                                     |
+| `mysql`  | `DB_*`        | `btm_core`                                  | Tabel aplikasi baru: `btm_settings`, `users` (+ `is_active`), role/permission Spatie, sesi/queue                                                       |
 | `legacy` | `DB_LEGACY_*` | `#mysql50#ussi-db` (dev) / `rengat` (studi) | Tabel inti lama (Nasabah, Tabung, Tabtrans, Kredit, Kretrans, Perkiraan, TransaksiMaster, TransaksiDetail, dll.) — **MyISAM, tanpa FK, latin1/cp1252** |
 | `sys`    | `DB_SYS_*`    | `ussi_sys` (dev) / `rengat_sys`             | `sys_mysysid` (parameter), menu, user, template — read-only                                                                                            |
 
@@ -61,7 +61,7 @@ composer install
 npm install
 cp .env.example .env        # lalu isi DB_* / DB_LEGACY_* / DB_SYS_*
 php artisan key:generate
-php artisan migrate         # btm_core: btm_settings, users (+ legacy_user_id, is_active), tabel role/permission, + 3 index legacy
+php artisan migrate         # btm_core: btm_settings, users (+ is_active), tabel role/permission, + 3 index legacy
 php artisan db:seed         # settings aplikasi + 3 user dev
 npm run build               # atau: npm run dev (terminal terpisah untuk hot reload)
 php artisan serve --host=127.0.0.1 --port=8000

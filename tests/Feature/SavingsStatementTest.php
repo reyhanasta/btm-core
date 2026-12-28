@@ -19,10 +19,9 @@ class SavingsStatementTest extends LegacyTestCase
         return app(SavingsService::class);
     }
 
-    private function user(string $role, int $legacyId = 1): User
+    private function user(string $role): User
     {
         $user = User::factory()->create([
-            'legacy_user_id' => $legacyId,
             'email_verified_at' => now(),
         ]);
 
@@ -117,7 +116,7 @@ class SavingsStatementTest extends LegacyTestCase
     {
         $this->seedMutations();
 
-        $response = $this->actingAs($this->user('teller', 20025))
+        $response = $this->actingAs($this->user('teller'))
             ->get('/tabungan/06-100-000001/koran?tgl_awal=2026-01-01&tgl_akhir=2026-03-31');
 
         $response->assertOk();
@@ -168,7 +167,7 @@ class SavingsStatementTest extends LegacyTestCase
             'saldo_akhir' => 142000 + $net,
         ]);
 
-        $response = $this->actingAs($this->user('teller', 20025))
+        $response = $this->actingAs($this->user('teller'))
             ->get('/tabungan/06-100-000001/koran?tgl_awal=2026-01-01&tgl_akhir=2026-04-30');
 
         $response->assertOk();
@@ -182,7 +181,7 @@ class SavingsStatementTest extends LegacyTestCase
     {
         $this->seedMutations();
 
-        $this->actingAs($this->user('teller', 20025))
+        $this->actingAs($this->user('teller'))
             ->get('/tabungan/06-100-000001/koran?tgl_awal=2026-03-01&tgl_akhir=2026-01-01')
             ->assertRedirect()
             ->assertSessionHasErrors(['btm']);

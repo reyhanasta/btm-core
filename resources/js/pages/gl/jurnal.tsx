@@ -1,11 +1,11 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import {
     PageTitle,
     Pagination,
     btnPrimary,
     inputClass,
 } from '@/components/btm';
-import { rupiah, tanggal, type Paginated } from '@/lib/btm';
+import { rupiah, tanggal, useAuthUser, type Paginated } from '@/lib/btm';
 
 type Detail = {
     trans_id: number;
@@ -34,11 +34,27 @@ export default function Jurnal({
     dari: string;
     sampai: string;
 }) {
+    const user = useAuthUser();
+    const canManageAccounting =
+        user?.permissions?.includes('accounting.manage') ?? false;
+
     return (
         <>
             <Head title="Jurnal Umum" />
             <div className="p-4">
-                <PageTitle title="Jurnal Umum" />
+                <PageTitle
+                    title="Jurnal Umum"
+                    action={
+                        canManageAccounting ? (
+                            <Link
+                                href="/gl/jurnal/create"
+                                className={btnPrimary}
+                            >
+                                Jurnal Manual
+                            </Link>
+                        ) : null
+                    }
+                />
 
                 <form
                     method="get"

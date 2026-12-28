@@ -37,7 +37,6 @@ class UpdateUserRequest extends FormRequest
         return [
             ...$this->profileRules($userId),
             'password' => ['nullable', 'string', Password::default(), 'confirmed'],
-            'legacy_user_id' => ['nullable', 'integer', Rule::unique(User::class, 'legacy_user_id')->ignore($userId)],
             'roles' => ['required', 'array', 'min:1'],
             'roles.*' => ['string', 'distinct', Rule::exists('roles', 'name')->where('guard_name', 'web')],
             'is_active' => ['sometimes', 'boolean'],

@@ -12,10 +12,9 @@ use Tests\LegacyTestCase;
 
 class SppTest extends LegacyTestCase
 {
-    private function user(?string $role = null, int $legacyId = 1): User
+    private function user(?string $role = null): User
     {
         $user = User::factory()->create([
-            'legacy_user_id' => $legacyId,
             'email_verified_at' => now(),
         ]);
 

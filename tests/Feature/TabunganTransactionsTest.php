@@ -10,10 +10,9 @@ use Tests\LegacyTestCase;
 
 class TabunganTransactionsTest extends LegacyTestCase
 {
-    private function user(string $role, int $legacyId = 1): User
+    private function user(string $role): User
     {
         $user = User::factory()->create([
-            'legacy_user_id' => $legacyId,
             'email_verified_at' => now(),
         ]);
 

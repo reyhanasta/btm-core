@@ -95,7 +95,6 @@ class UserManagementTest extends LegacyTestCase
         $response = $this->actingAs($admin)->post('/users', [
             'name' => 'Operator Baru',
             'email' => 'Operator.Baru@BTM.test',
-            'legacy_user_id' => 20025,
             'password' => 'rahasia123',
             'password_confirmation' => 'rahasia123',
             'roles' => ['teller'],
@@ -108,7 +107,6 @@ class UserManagementTest extends LegacyTestCase
             ->assertToast('success', "Pengguna {$created->name} berhasil dibuat.");
 
         $this->assertSame('Operator Baru', $created->name);
-        $this->assertSame(20025, $created->legacy_user_id);
         $this->assertTrue($created->is_active);
         $this->assertNotNull($created->email_verified_at);
         $this->assertTrue($created->hasRole('teller'));
@@ -151,7 +149,6 @@ class UserManagementTest extends LegacyTestCase
         $this->actingAs($admin)->put("/users/{$target->id}", [
             'name' => 'Target Baru',
             'email' => 'target.baru@btm.test',
-            'legacy_user_id' => 777,
             'password' => '',
             'password_confirmation' => '',
             'roles' => ['akuntansi'],
@@ -163,7 +160,6 @@ class UserManagementTest extends LegacyTestCase
 
         $this->assertSame('Target Baru', $target->name);
         $this->assertSame('target.baru@btm.test', $target->email);
-        $this->assertSame(777, $target->legacy_user_id);
         $this->assertTrue($target->hasRole('akuntansi'));
         $this->assertFalse($target->hasRole('teller'));
         $this->assertSame($originalHash, $target->password);
@@ -171,7 +167,6 @@ class UserManagementTest extends LegacyTestCase
         $this->actingAs($admin)->put("/users/{$target->id}", [
             'name' => $target->name,
             'email' => $target->email,
-            'legacy_user_id' => $target->legacy_user_id,
             'password' => 'sandi-baru-123',
             'password_confirmation' => 'sandi-baru-123',
             'roles' => ['akuntansi'],

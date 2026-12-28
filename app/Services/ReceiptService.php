@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\BtmSetting;
+use App\Models\TabunganAudit;
 use App\Models\User;
 use App\Support\LegacyText;
 use App\Support\Terbilang;
@@ -67,7 +68,7 @@ class ReceiptService
         }
 
         $userId = (int) $transaction->userid;
-        $teller = User::query()->where('legacy_user_id', $userId)->value('name') ?? "USER {$userId}";
+        $teller = $this->tellerName($module, $transaction, $userId);
 
         return [
             'modul' => $module,
@@ -90,6 +91,41 @@ class ReceiptService
                 'kota' => BtmSetting::get('kota_lembaga', ''),
             ],
         ];
+    }
+
+    /**
+     * Nama teller kuitansi: user aplikasi pelaku transaksi bila terlacak lewat
+     * audit tabungan; selain itu (modul kredit / data lama USSI) nama dari sys_daftar_user.
+     */
+    private function tellerName(string $module, object $transaction, int $userId): string
+    {
+        if ($module === 'tab') {
+            $appUserId = TabunganAudit::query()
+                ->where('status', 'success')
+                ->where(function ($query) use ($transaction): void {
+                    $query->where('tabtrans_id', (int) $transaction->tabtrans_id)
+                        ->orWhere('tabtrans_id_masuk', (int) $transaction->tabtrans_id);
+                })
+                ->latest()
+                ->value('user_id');
+
+            if ($appUserId !== null) {
+                $name = User::query()->whereKey($appUserId)->value('name');
+
+                if ($name !== null) {
+                    return (string) $name;
+                }
+            }
+        }
+
+        $legacyName = DB::connection('sys')
+            ->table('sys_daftar_user')
+            ->where('user_id', $userId)
+            ->value('nama_lengkap');
+
+        return $legacyName !== null
+            ? (string) LegacyText::fromLatin($legacyName)
+            : "USER {$userId}";
     }
 
     private function savingsTransactionLabel(string $code): string

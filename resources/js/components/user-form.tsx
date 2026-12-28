@@ -6,7 +6,6 @@ export type ManagedUser = {
     id: number;
     name: string;
     email: string;
-    legacy_user_id: number | null;
     is_active: boolean;
     roles: string[];
 };
@@ -14,7 +13,6 @@ export type ManagedUser = {
 type Values = {
     name: string;
     email: string;
-    legacy_user_id: string;
     password: string;
     password_confirmation: string;
     roles: string[];
@@ -39,10 +37,6 @@ export default function UserForm({
     const form = useForm<Values>({
         name: initial?.name ?? '',
         email: initial?.email ?? '',
-        legacy_user_id:
-            initial?.legacy_user_id != null
-                ? String(initial.legacy_user_id)
-                : '',
         password: '',
         password_confirmation: '',
         roles: initial?.roles ?? [],
@@ -99,17 +93,6 @@ export default function UserForm({
                         autoComplete="email"
                         maxLength={255}
                         required
-                    />
-                </Field>
-                <Field label="Legacy User ID" error={errors.legacy_user_id}>
-                    <input
-                        type="number"
-                        value={data.legacy_user_id}
-                        onChange={(event) =>
-                            setData('legacy_user_id', event.target.value)
-                        }
-                        className={inputClass}
-                        inputMode="numeric"
                     />
                 </Field>
                 <Field

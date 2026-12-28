@@ -63,7 +63,7 @@ A modern Inertia/React transaction and reporting layer over the existing legacy 
 ## Evidence on Hand
 
 - `README.md`: architecture, feature/route/role table, legacy conventions, setup, reconcile command.
-- `database/seeders/BtmSeeder.php`: dev accounts for admin/teller/akuntansi with `legacy_user_id`.
+- `database/seeders/BtmSeeder.php`: dev accounts for admin/teller/akuntansi.
 - `database/dev-only/legacy-procs.sql`: dev-only procedure substitutes (never for production).
 - Test suite covering services, pages, reconciliation, and role/permission migration; `.env.testing` uses `btm_core_test` + `rengat_test`.
 - No real member data, testimonials, case studies, press, or brand assets exist in the repo beyond the above; do not fabricate them.

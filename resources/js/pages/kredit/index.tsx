@@ -14,9 +14,12 @@ type Item = {
     kode_integrasi: string;
     type_kredit: string;
     jml_pinjaman: string | number;
+    jml_mark_up: string | number | null;
     pokok_saldo_akhir: string | number;
     suku_bunga_per_tahun: string | number;
     jml_angsuran: number;
+    satuan_waktu_angsuran: string | null;
+    verifikasi: string | null;
     tgl_realisasi: string | null;
     status: number;
     nasabah?: { nasabah_id: string; nama_nasabah: string } | null;
@@ -25,6 +28,7 @@ type Item = {
 type Stats = {
     total_pencairan_bulan_ini: number;
     active_count: number;
+    draft_count: number;
     avg_margin_per_tahun: number;
 };
 
@@ -70,6 +74,17 @@ export default function KreditIndex({
     const [q, setQ] = useState(filters.q);
     const lastQuery = useRef(filters.q);
     const timer = useRef<number | null>(null);
+
+    const setStatusFilter = (status: string | null) => {
+        router.get(
+            '/kredit',
+            {
+                ...(q ? { q } : {}),
+                ...(status ? { status } : {}),
+            },
+            { preserveState: true, preserveScroll: true },
+        );
+    };
 
     const search = useCallback(
         (value: string) => {
@@ -136,10 +151,10 @@ export default function KreditIndex({
                         </div>
                         <div className="min-w-0">
                             <h1 className="truncate text-sm font-semibold tracking-tight sm:text-base">
-                                Daftar Realisasi Kredit / Pembiayaan
+                                Daftar Kredit / Pembiayaan
                             </h1>
                             <p className="hidden text-xs text-muted-foreground sm:block">
-                                Monitoring pencairan tunai dan akad pembiayaan
+                                Draft, realisasi, dan monitoring pembiayaan
                                 aktif
                             </p>
                         </div>
@@ -155,7 +170,7 @@ export default function KreditIndex({
                             )}
                         >
                             <Plus className="size-4" />
-                            Realisasi Baru
+                            Ajukan Pembiayaan
                         </button>
                     ) : null}
                 </div>
@@ -203,19 +218,45 @@ export default function KreditIndex({
                 </div>
 
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="relative w-full sm:max-w-sm">
-                        <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground/70" />
-                        <input
-                            type="text"
-                            aria-label="Cari pembiayaan"
-                            value={q}
-                            onChange={(event) => setQ(event.target.value)}
-                            placeholder="Cari no. kontrak, nasabah, atau akad..."
-                            className={cn(inputClass, 'bg-card pr-4 pl-10')}
-                        />
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <div className="relative w-full sm:w-72">
+                            <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground/70" />
+                            <input
+                                type="text"
+                                aria-label="Cari pembiayaan"
+                                value={q}
+                                onChange={(event) => setQ(event.target.value)}
+                                placeholder="Cari no. kontrak, nasabah, atau akad..."
+                                className={cn(inputClass, 'bg-card pr-4 pl-10')}
+                            />
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1 rounded-lg border border-border bg-muted/40 p-0.5 text-xs">
+                            {[
+                                ['', 'Semua'],
+                                ['0', 'Draft'],
+                                ['1', 'Aktif'],
+                                ['2', 'Lunas'],
+                            ].map(([value, label]) => (
+                                <button
+                                    key={value}
+                                    type="button"
+                                    onClick={() =>
+                                        setStatusFilter(value || null)
+                                    }
+                                    className={cn(
+                                        'rounded-md border px-2.5 py-1 font-medium transition-colors',
+                                        (filters.status ?? '') === value
+                                            ? 'border-border bg-card text-foreground shadow-sm'
+                                            : 'border-transparent text-muted-foreground hover:text-foreground',
+                                    )}
+                                >
+                                    {label}
+                                </button>
+                            ))}
+                        </div>
                     </div>
                     <p className="text-xs text-muted-foreground tabular-nums">
-                        Menampilkan {items.total} transaksi realisasi
+                        Menampilkan {items.total} data pembiayaan
                     </p>
                 </div>
 
@@ -270,7 +311,8 @@ export default function KreditIndex({
                                     const akadLabel = integration
                                         ? `${item.kode_integrasi} — ${integration.deskripsi_integrasi}`
                                         : `${item.kode_integrasi} — type ${item.type_kredit}`;
-                                    const isActive = Number(item.status) === 1;
+                                    const status = Number(item.status);
+                                    const isDraft = status === 0;
 
                                     return (
                                         <tr
@@ -304,13 +346,19 @@ export default function KreditIndex({
                                                 )}
                                             </td>
                                             <td className="px-5 py-3.5 text-center text-xs whitespace-nowrap text-foreground/80 tabular-nums">
-                                                {item.jml_angsuran} bln
+                                                {item.jml_angsuran}{' '}
+                                                {item.satuan_waktu_angsuran ===
+                                                'H'
+                                                    ? 'hari'
+                                                    : 'bln'}
                                             </td>
                                             <td className="px-5 py-3.5 text-right text-xs whitespace-nowrap text-foreground/80 tabular-nums">
-                                                {formatPercent(
-                                                    item.suku_bunga_per_tahun,
-                                                )}
-                                                % / thn
+                                                {item.satuan_waktu_angsuran ===
+                                                'H'
+                                                    ? formatRupiah(
+                                                          item.jml_mark_up,
+                                                      )
+                                                    : `${formatPercent(item.suku_bunga_per_tahun)}% / thn`}
                                             </td>
                                             <td className="px-5 py-3.5 text-xs whitespace-nowrap text-muted-foreground">
                                                 {tanggal(item.tgl_realisasi)}
@@ -319,14 +367,26 @@ export default function KreditIndex({
                                                 <span
                                                     className={cn(
                                                         'inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium',
-                                                        isActive
+                                                        status === 1
                                                             ? 'border-primary/25 bg-primary/15 text-primary'
-                                                            : 'border-border bg-muted text-muted-foreground',
+                                                            : isDraft
+                                                              ? 'border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-400'
+                                                              : 'border-border bg-muted text-muted-foreground',
                                                     )}
+                                                    title={
+                                                        isDraft
+                                                            ? item.verifikasi ===
+                                                              '0'
+                                                                ? 'Menunggu verifikasi'
+                                                                : 'Siap direalisasikan'
+                                                            : undefined
+                                                    }
                                                 >
-                                                    {isActive
-                                                        ? 'Aktif'
-                                                        : 'Lunas'}
+                                                    {isDraft
+                                                        ? 'Draft'
+                                                        : status === 1
+                                                          ? 'Aktif'
+                                                          : 'Lunas'}
                                                 </span>
                                             </td>
                                         </tr>

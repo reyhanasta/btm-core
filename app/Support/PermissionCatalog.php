@@ -17,6 +17,7 @@ final class PermissionCatalog
         'roles.manage' => 'Kelola role dan penetapan izin',
         'activity_logs.view' => 'Lihat log aktivitas pengguna (audit)',
         'verification.manage' => 'Verifikasi data nasabah, tabungan, dan pembiayaan (maker-checker)',
+        'accounting.manage' => 'Kelola COA, jurnal manual, dan tutup buku',
     ];
 
     /**

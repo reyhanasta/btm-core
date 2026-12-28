@@ -40,11 +40,10 @@ class BtmSeeder extends Seeder
         }
 
         // --- User dev (password: "password") ---
-        // legacy_user_id = USERID di sistem lama: ADMIN=1, DEWI(teller)=20025, RITA(akuntansi)=-3070
         $users = [
-            ['name' => 'Administrator', 'email' => 'admin@btm.local', 'role' => 'admin', 'legacy_user_id' => 1],
-            ['name' => 'Teller', 'email' => 'teller@btm.local', 'role' => 'teller', 'legacy_user_id' => 20025],
-            ['name' => 'Akuntansi', 'email' => 'akuntansi@btm.local', 'role' => 'akuntansi', 'legacy_user_id' => -3070],
+            ['name' => 'Administrator', 'email' => 'admin@btm.local', 'role' => 'admin'],
+            ['name' => 'Teller', 'email' => 'teller@btm.local', 'role' => 'teller'],
+            ['name' => 'Akuntansi', 'email' => 'akuntansi@btm.local', 'role' => 'akuntansi'],
         ];
 
         foreach ($users as $u) {

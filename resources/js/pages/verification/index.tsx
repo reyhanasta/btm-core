@@ -336,7 +336,7 @@ export default function VerificationIndex({
                                         Angsuran
                                     </th>
                                     <th scope="col" className="px-3 py-2">
-                                        Realisasi
+                                        Status Realisasi
                                     </th>
                                     <th scope="col" className="px-3 py-2">
                                         Aksi
@@ -379,7 +379,13 @@ export default function VerificationIndex({
                                             {item.jml_angsuran ?? '-'}
                                         </td>
                                         <td className="px-3 py-2">
-                                            {tanggal(item.tgl_realisasi)}
+                                            {item.tgl_realisasi ? (
+                                                tanggal(item.tgl_realisasi)
+                                            ) : (
+                                                <span className="rounded border border-amber-500/30 bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
+                                                    Draft
+                                                </span>
+                                            )}
                                         </td>
                                         <td className="px-3 py-2">
                                             <button

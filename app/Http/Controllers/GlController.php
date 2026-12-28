@@ -34,6 +34,16 @@ class GlController extends Controller
         ]);
     }
 
+    public function balanceSheet(): Response
+    {
+        return Inertia::render('gl/neraca', $this->service->balanceSheet());
+    }
+
+    public function incomeStatement(): Response
+    {
+        return Inertia::render('gl/laba-rugi', $this->service->incomeStatement());
+    }
+
     public function journal(Request $request): Response
     {
         [$from, $to] = $this->service->period(
