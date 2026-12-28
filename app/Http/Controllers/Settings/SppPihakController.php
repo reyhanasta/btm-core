@@ -32,7 +32,11 @@ class SppPihakController extends Controller
             'dibuat_oleh' => ['nullable', 'string', 'max:100'],
         ]);
 
-        $this->service->update($data);
+        $this->service->update([
+            'pemberi_biaya' => (string) ($data['pemberi_biaya'] ?? ''),
+            'dibayarkan_oleh' => (string) ($data['dibayarkan_oleh'] ?? ''),
+            'dibuat_oleh' => (string) ($data['dibuat_oleh'] ?? ''),
+        ]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Pengaturan pihak SPP tersimpan.']);
 

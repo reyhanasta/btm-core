@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
  */
 class SppService
 {
+    /** @return LengthAwarePaginator<int, Spp> */
     public function paginate(string $search = ''): LengthAwarePaginator
     {
         return Spp::query()

@@ -1,11 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-    FormError,
-    PageTitle,
-    Pagination,
-    inputClass,
-} from '@/components/btm';
+import { FormError, PageTitle, Pagination, inputClass } from '@/components/btm';
 import { KODE_TAB, rupiah, tanggal, type Paginated } from '@/lib/btm';
 
 type Item = {
@@ -178,7 +173,10 @@ export default function TabunganTransactions({
                     <table className="w-full text-sm">
                         <thead className="bg-muted/50 text-left">
                             <tr>
-                                <th scope="col" className="px-3 py-2 text-right">
+                                <th
+                                    scope="col"
+                                    className="px-3 py-2 text-right"
+                                >
                                     No
                                 </th>
                                 <th scope="col" className="px-3 py-2">
@@ -223,7 +221,10 @@ export default function TabunganTransactions({
                                     className="border-t hover:bg-muted/30"
                                 >
                                     <td className="px-3 py-2 text-right tabular-nums">
-                                        {items.total - (items.from ?? 1) + 1 - i}
+                                        {items.total -
+                                            (items.from ?? 1) +
+                                            1 -
+                                            i}
                                     </td>
                                     <td className="px-3 py-2 whitespace-nowrap">
                                         {tanggal(m.tgl_trans)}

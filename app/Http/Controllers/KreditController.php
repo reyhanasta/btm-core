@@ -4,10 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\BtmException;
 use App\Legacy\LegacyUsers;
+use App\Models\KreIntegrasi;
+use App\Models\Nasabah;
 use App\Services\LoanService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -131,7 +134,7 @@ class KreditController extends Controller
     }
 
     /**
-     * @param  array{selected: ?object, results: object, integrasi: object}  $context
+     * @param  array{selected: ?Nasabah, results: Collection<int, Nasabah>, integrasi: Collection<int, KreIntegrasi>}  $context
      * @return array<string, mixed>
      */
     private function realisationProps(array $context, bool $open = false, string $search = ''): array

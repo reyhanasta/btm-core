@@ -30,6 +30,10 @@ class BerkasPdf
                 $templateId = $pdf->importPage($page);
                 $size = $pdf->getTemplateSize($templateId);
 
+                if (! is_array($size)) {
+                    $size = ['orientation' => 'P', 'width' => 595.28, 'height' => 841.89];
+                }
+
                 $pdf->AddPage($size['orientation'], [$size['width'], $size['height']]);
                 $pdf->useTemplate($templateId);
             }

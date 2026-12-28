@@ -6,6 +6,7 @@ use App\Models\BtmSetting;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
@@ -51,7 +52,7 @@ class BtmSeeder extends Seeder
 
             $user = User::query()->firstOrNew(['email' => $u['email']]);
             $user->fill(Arr::except($u, ['role']) + ['password' => Hash::make('password')]);
-            $user->email_verified_at ??= now();
+            $user->email_verified_at ??= Carbon::now();
             $user->save();
 
             Role::findOrCreate($roleName, 'web');

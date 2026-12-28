@@ -33,7 +33,13 @@ class CalculationController extends Controller
             'no_akad' => ['required', 'integer', 'min:0'],
         ]);
 
-        $this->service->update($data);
+        $this->service->update([
+            'biaya_adm' => (float) $data['biaya_adm'],
+            'biaya_provisi_percent' => (float) $data['biaya_provisi_percent'],
+            'biaya_materai' => (float) $data['biaya_materai'],
+            'fee_materai' => (float) $data['fee_materai'],
+            'no_akad' => (int) $data['no_akad'],
+        ]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Pengaturan perhitungan tersimpan.']);
 

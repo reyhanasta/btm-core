@@ -181,7 +181,7 @@ function CurrencyInputField({
                 )}
             </div>
             <div className="relative flex items-center">
-                <span className="pointer-events-none absolute left-3.5 select-none text-xs font-semibold text-muted-foreground">
+                <span className="pointer-events-none absolute left-3.5 text-xs font-semibold text-muted-foreground select-none">
                     Rp
                 </span>
                 <input
@@ -280,7 +280,9 @@ export default function SppCreate({
     // Persentase provisi dinamis untuk label dan subjudul kartu plafon.
     const provisiPercent = feeDefaults.biayaProvisiPercent;
     const labelProvisi =
-        provisiPercent > 0 ? `Biaya Provisi (${provisiPercent}%)` : 'Biaya Provisi';
+        provisiPercent > 0
+            ? `Biaya Provisi (${provisiPercent}%)`
+            : 'Biaya Provisi';
     const subtitlePlafon =
         provisiPercent > 0
             ? `Pilih plafon untuk menghitung otomatis biaya provisi (${provisiPercent}%) dan pendapatan murabahah (10%).`
@@ -511,10 +513,7 @@ export default function SppCreate({
                                     required
                                     value={data.payment_type}
                                     onChange={(e) =>
-                                        setData(
-                                            'payment_type',
-                                            e.target.value,
-                                        )
+                                        setData('payment_type', e.target.value)
                                     }
                                     placeholder="cth: Murabahah"
                                     error={errors.payment_type}
@@ -567,10 +566,13 @@ export default function SppCreate({
                                         className={cn(
                                             inputBase,
                                             'cursor-pointer font-semibold tabular-nums',
-                                            errors.plafon && 'border-destructive',
+                                            errors.plafon &&
+                                                'border-destructive',
                                         )}
                                     >
-                                        <option value="">— Pilih Plafon —</option>
+                                        <option value="">
+                                            — Pilih Plafon —
+                                        </option>
                                         {plafonOptions.map((value) => (
                                             <option key={value} value={value}>
                                                 Rp{' '}
@@ -659,7 +661,7 @@ export default function SppCreate({
                     </div>
 
                     {/* Kolom kanan: ringkasan pembayaran sticky */}
-                    <aside className="flex flex-col gap-4 lg:col-span-4 lg:sticky lg:top-6">
+                    <aside className="flex flex-col gap-4 lg:sticky lg:top-6 lg:col-span-4">
                         <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
                             <div className="flex items-center gap-2.5 border-b bg-muted/40 px-5 py-3.5">
                                 <Wallet className="h-4 w-4 text-primary" />
@@ -674,7 +676,7 @@ export default function SppCreate({
                                     <span className="text-xs font-semibold text-primary">
                                         Jumlah Dibayarkan
                                     </span>
-                                    <span className="text-2xl font-bold tabular-nums tracking-tight text-primary">
+                                    <span className="text-2xl font-bold tracking-tight text-primary tabular-nums">
                                         {data.plafon
                                             ? rupiah(jumlahDibayarkan)
                                             : '—'}

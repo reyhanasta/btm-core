@@ -17,6 +17,7 @@ class VerificationService
 {
     public function __construct(private readonly AuditLogger $audit) {}
 
+    /** @return LengthAwarePaginator<int, Nasabah> */
     public function pendingNasabah(string $search = '', int $perPage = 10): LengthAwarePaginator
     {
         return Nasabah::query()
@@ -34,6 +35,7 @@ class VerificationService
             ->withQueryString();
     }
 
+    /** @return LengthAwarePaginator<int, Tabung> */
     public function pendingTabungan(string $search = '', int $perPage = 10): LengthAwarePaginator
     {
         return Tabung::query()
@@ -53,6 +55,7 @@ class VerificationService
             ->withQueryString();
     }
 
+    /** @return LengthAwarePaginator<int, Kredit> */
     public function pendingKredit(string $search = '', int $perPage = 10): LengthAwarePaginator
     {
         return Kredit::query()
