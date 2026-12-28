@@ -48,6 +48,7 @@ class TabunganAuditService
         }
     }
 
+    /** @param array<string, mixed> $extra */
     public function success(TabunganAudit $audit, mixed $result, array $extra = []): void
     {
         $data = ['status' => 'success', ...$extra];

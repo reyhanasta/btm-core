@@ -17,7 +17,7 @@ class SavingsStatementPdf
         'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
     ];
 
-    /** @var array<string, string> */
+    /** @var array<int, string> */
     private const JENIS = [
         '100' => 'Setoran Tunai',
         '200' => 'Penarikan Tunai',
@@ -79,7 +79,7 @@ class SavingsStatementPdf
 
         $info = [
             'no_rekening' => (string) $tabung->no_rekening,
-            'nama_nasabah' => (string) ($tabung->nasabah?->nama_nasabah ?? $tabung->nasabah_id),
+            'nama_nasabah' => (string) ($tabung->nasabah->nama_nasabah ?? $tabung->nasabah_id),
             'produk' => (string) ($statement['produk']['deskripsi_produk'] ?? '-'),
             'periode' => $this->tanggal($periode['awal']).' s.d. '.$this->tanggal($periode['akhir']),
             'saldo_awal' => $this->angka((float) $statement['saldo_awal']),

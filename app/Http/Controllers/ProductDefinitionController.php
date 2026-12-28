@@ -100,9 +100,9 @@ class ProductDefinitionController extends Controller
     /** @return list<array{kode_perk: string, nama_perk: string}> */
     private function coaProps(): array
     {
-        return $this->service->coaOptions()
+        return array_values($this->service->coaOptions()
             ->map(fn ($row): array => ['kode_perk' => (string) $row->kode_perk, 'nama_perk' => (string) $row->nama_perk])
             ->values()
-            ->all();
+            ->all());
     }
 }

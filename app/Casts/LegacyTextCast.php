@@ -21,6 +21,10 @@ class LegacyTextCast implements CastsAttributes
             return $value === '' ? '' : null;
         }
 
+        if (! is_string($value)) {
+            return null;
+        }
+
         if (mb_check_encoding($value, 'UTF-8') && ! mb_check_encoding($value, 'Windows-1252')) {
             // Sebagian kecil data dev sudah UTF-8 (hasil edit manual); biarkan.
             return $value;

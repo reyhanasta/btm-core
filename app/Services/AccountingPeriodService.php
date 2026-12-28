@@ -62,7 +62,7 @@ class AccountingPeriodService
         $biaya = round((float) $rows->where('type_perk', 'BIAYA')->sum('saldo_akhir'), 2);
 
         return [
-            'rows' => $rows->all(),
+            'rows' => array_values($rows->all()),
             'total_pendapatan' => $pendapatan,
             'total_biaya' => $biaya,
             'laba_bersih' => round($pendapatan - $biaya, 2),

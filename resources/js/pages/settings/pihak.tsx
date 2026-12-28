@@ -62,10 +62,10 @@ export default function PihakSettings({ values }: { values: Values }) {
 
                 <p className="mb-4 text-sm text-muted-foreground">
                     Nilai di bawah otomatis mengisi kolom pihak pada form SPP.
-                    Kosongkan bila tidak ingin ada nilai awal. Penomoran mengikuti
-                    dokumen akad: Pihak 1 = Pemberi Biaya, Pihak 2 = Debitur
-                    (selalu diinput manual pada form SPP), Pihak 3 = Dibayarkan
-                    Oleh, Pihak 4 = Dibuat Oleh.
+                    Kosongkan bila tidak ingin ada nilai awal. Penomoran
+                    mengikuti dokumen akad: Pihak 1 = Pemberi Biaya, Pihak 2 =
+                    Debitur (selalu diinput manual pada form SPP), Pihak 3 =
+                    Dibayarkan Oleh, Pihak 4 = Dibuat Oleh.
                 </p>
 
                 <form onSubmit={submit} className="space-y-4">
@@ -103,7 +103,5 @@ export default function PihakSettings({ values }: { values: Values }) {
 }
 
 PihakSettings.layout = {
-    breadcrumbs: [
-        { title: 'Pengaturan Pihak SPP', href: pihak.edit.url() },
-    ],
+    breadcrumbs: [{ title: 'Pengaturan Pihak SPP', href: pihak.edit.url() }],
 };

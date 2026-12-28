@@ -109,13 +109,8 @@ export default function RoleForm({
                                 }
                                 className="mt-0.5 size-4 rounded border-input accent-primary disabled:opacity-50"
                             />
-                            <span>
-                                <span className="font-medium">
-                                    {permission.label}
-                                </span>
-                                <code className="ml-2 font-mono text-xs text-muted-foreground">
-                                    {permission.name}
-                                </code>
+                            <span className="font-medium">
+                                {permission.label}
                             </span>
                         </label>
                     ))}

@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
  */
 class ProductDefinitionService
 {
-    /** @var array<string, array<string, mixed>> */
+    /** @var array<string, array{label: string, model: class-string<LegacyModel>, table: string, pk: string, pkLabel: string, pkMax: int, desc: string, lock: list<string>, summary: list<string>, fields: array<string, array{label: string, type: string, max?: int}>}> */
     private const TYPES = [
         'tab-produk' => [
             'label' => 'Produk Tabungan',
@@ -143,7 +143,7 @@ class ProductDefinitionService
         return array_keys(self::TYPES);
     }
 
-    /** @return array<string, mixed> */
+    /** @return array{key: string, label: string, pk: string, pkLabel: string, pkMax: int, desc: string, summary: list<string>, fields: list<array{name: string, label: string, type: string}>} */
     public function definition(string $type): array
     {
         $def = $this->mustType($type);
@@ -156,14 +156,14 @@ class ProductDefinitionService
             'pkMax' => $def['pkMax'],
             'desc' => $def['desc'],
             'summary' => $def['summary'],
-            'fields' => collect($def['fields'])
+            'fields' => array_values(collect($def['fields'])
                 ->map(fn (array $field, string $name): array => [
                     'name' => $name,
                     'label' => $field['label'],
                     'type' => $field['type'],
                 ])
                 ->values()
-                ->all(),
+                ->all()),
         ];
     }
 
@@ -279,7 +279,7 @@ class ProductDefinitionService
         return $rules;
     }
 
-    /** @param  array<string, mixed>  $def */
+    /** @return array{label: string, model: class-string<LegacyModel>, table: string, pk: string, pkLabel: string, pkMax: int, desc: string, lock: list<string>, summary: list<string>, fields: array<string, array{label: string, type: string, max?: int}>} */
     private function mustType(string $type): array
     {
         if (! isset(self::TYPES[$type])) {
@@ -290,7 +290,7 @@ class ProductDefinitionService
     }
 
     /**
-     * @param  array<string, mixed>  $def
+     * @param  array{label: string, model: class-string<LegacyModel>, table: string, pk: string, pkLabel: string, pkMax: int, desc: string, lock: list<string>, summary: list<string>, fields: array<string, array{label: string, type: string, max?: int}>}  $def
      * @param  array<string, mixed>  $data
      */
     private function assertCoaExists(array $def, array $data): void
@@ -314,14 +314,14 @@ class ProductDefinitionService
             ->map(fn ($code): string => trim((string) $code))
             ->all();
 
-        $missing = $codes->diff($existing)->values();
+        $missing = $codes->filter(fn (string $code): bool => ! in_array($code, $existing, true))->values();
         if ($missing->isNotEmpty()) {
             throw new BtmException('Kode perkiraan tidak ditemukan di COA: '.$missing->implode(', ').'.');
         }
     }
 
     /**
-     * @param  array<string, mixed>  $def
+     * @param  array{label: string, model: class-string<LegacyModel>, table: string, pk: string, pkLabel: string, pkMax: int, desc: string, lock: list<string>, summary: list<string>, fields: array<string, array{label: string, type: string, max?: int}>}  $def
      * @param  array<string, mixed>  $data
      */
     private function fill(LegacyModel $row, array $def, array $data): void

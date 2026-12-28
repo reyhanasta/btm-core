@@ -103,6 +103,7 @@ class LedgerService
         ];
     }
 
+    /** @return LengthAwarePaginator<int|string, mixed> */
     public function journal(string $from, string $to): LengthAwarePaginator
     {
         $masters = DB::connection('legacy')
@@ -122,7 +123,7 @@ class LedgerService
             ->groupBy('master_id');
 
         $masters->through(function ($master) use ($details) {
-            return [
+            $row = [
                 'trans_id' => (int) $master->trans_id,
                 'tgl_trans' => $master->tgl_trans,
                 'kode_jurnal' => $master->kode_jurnal,
@@ -138,6 +139,8 @@ class LedgerService
                     'kredit' => (float) $detail->kredit,
                 ])->values()->all(),
             ];
+
+            return $row;
         });
 
         return $masters;
@@ -194,7 +197,7 @@ class LedgerService
     /** @return list<array<string, mixed>> */
     private function accountRows(): array
     {
-        return Perkiraan::query()
+        return array_values(Perkiraan::query()
             ->orderBy('kode_perk')
             ->get(['kode_perk', 'nama_perk', 'kode_induk', 'level_perk', 'type_perk', 'g_or_d', 'd_or_k', 'saldo_akhir'])
             ->map(fn (Perkiraan $row): array => [
@@ -207,7 +210,8 @@ class LedgerService
                 'd_or_k' => (string) ($row->d_or_k ?? ''),
                 'saldo_akhir' => round((float) $row->saldo_akhir, 2),
             ])
-            ->all();
+            ->values()
+            ->all());
     }
 
     /**

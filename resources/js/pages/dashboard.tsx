@@ -1,5 +1,12 @@
 import { Head, router } from '@inertiajs/react';
-import { ArrowDownLeft, ArrowUpRight, Banknote, ChevronLeft, ChevronRight, HandCoins } from 'lucide-react';
+import {
+    ArrowDownLeft,
+    ArrowUpRight,
+    Banknote,
+    ChevronLeft,
+    ChevronRight,
+    HandCoins,
+} from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -41,7 +48,12 @@ function StatCard({
             <div className="text-xs tracking-wide text-muted-foreground uppercase">
                 {label}
             </div>
-            <div className={cn('mt-1 text-xl font-semibold tabular-nums', valueClass)}>
+            <div
+                className={cn(
+                    'mt-1 text-xl font-semibold tabular-nums',
+                    valueClass,
+                )}
+            >
                 {value}
             </div>
             {sub && (
@@ -84,16 +96,28 @@ function TransCard({
     );
 }
 
-function BarBreakdown({
-    rincian,
-}: {
-    rincian: Stats['rincian'];
-}) {
+function BarBreakdown({ rincian }: { rincian: Stats['rincian'] }) {
     const rows: { label: string; data: Rincian; tone: string }[] = [
-        { label: 'Setoran Tabungan', data: rincian.setoran, tone: 'bg-emerald-500' },
-        { label: 'Penarikan Tabungan', data: rincian.penarikan, tone: 'bg-rose-500' },
-        { label: 'Pencairan Pembiayaan', data: rincian.pembiayaan_realisasi, tone: 'bg-sky-500' },
-        { label: 'Angsuran Pembiayaan', data: rincian.pembiayaan_angsuran, tone: 'bg-amber-500' },
+        {
+            label: 'Setoran Tabungan',
+            data: rincian.setoran,
+            tone: 'bg-emerald-500',
+        },
+        {
+            label: 'Penarikan Tabungan',
+            data: rincian.penarikan,
+            tone: 'bg-rose-500',
+        },
+        {
+            label: 'Pencairan Pembiayaan',
+            data: rincian.pembiayaan_realisasi,
+            tone: 'bg-sky-500',
+        },
+        {
+            label: 'Angsuran Pembiayaan',
+            data: rincian.pembiayaan_angsuran,
+            tone: 'bg-amber-500',
+        },
     ];
     const max = Math.max(...rows.map((r) => r.data.total), 1);
 
@@ -119,7 +143,9 @@ function BarBreakdown({
                         <div className="mt-1 h-2 overflow-hidden rounded-full bg-muted">
                             <div
                                 className={`h-full rounded-full ${row.tone} transition-all duration-300`}
-                                style={{ width: `${(row.data.total / max) * 100}%` }}
+                                style={{
+                                    width: `${(row.data.total / max) * 100}%`,
+                                }}
                             />
                         </div>
                     </div>
@@ -150,16 +176,12 @@ export default function Dashboard({
 
     const goTo = (value: string | null) => {
         setBusy(true);
-        router.get(
-            '/dashboard',
-            value ? { tanggal: value } : {},
-            {
-                preserveState: true,
-                preserveScroll: true,
-                replace: true,
-                onFinish: () => setBusy(false),
-            },
-        );
+        router.get('/dashboard', value ? { tanggal: value } : {}, {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+            onFinish: () => setBusy(false),
+        });
     };
 
     const isToday = hariIni === today;
@@ -186,7 +208,9 @@ export default function Dashboard({
                             value={hariIni}
                             disabled={busy}
                             className="w-40"
-                            onChange={(e) => e.target.value && goTo(e.target.value)}
+                            onChange={(e) =>
+                                e.target.value && goTo(e.target.value)
+                            }
                         />
                         <Button
                             variant="outline"

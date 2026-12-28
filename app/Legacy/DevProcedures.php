@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
  */
 class DevProcedures
 {
-    /** @return list<string> */
+    /** @return list<literal-string> */
     public static function statements(): array
     {
         return [

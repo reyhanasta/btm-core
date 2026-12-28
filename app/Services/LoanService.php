@@ -37,6 +37,7 @@ class LoanService
         private readonly IbsSettings $settings,
     ) {}
 
+    /** @return LengthAwarePaginator<int, Kredit> */
     public function paginate(string $search = '', mixed $status = null): LengthAwarePaginator
     {
         return Kredit::query()
@@ -119,7 +120,7 @@ class LoanService
     }
 
     /**
-     * @return array{kredit: Kredit, trans: LengthAwarePaginator, jadwal: Collection<int, Kretrans>, integrasi: array<string, mixed>|null, angsuran_terakhir: int}
+     * @return array{kredit: Kredit, trans: LengthAwarePaginator<int, Kretrans>, jadwal: Collection<int, Kretrans>, integrasi: array<string, mixed>|null, angsuran_terakhir: int}
      */
     public function detail(string $accountNumber): array
     {
@@ -211,7 +212,7 @@ class LoanService
             $pos = strlen($prefix) + 1;
             $max = (int) $conn->table('kredit')
                 ->where('no_rekening', 'like', $prefix.'%')
-                ->selectRaw("COALESCE(MAX(CAST(SUBSTRING(no_rekening, {$pos}) AS UNSIGNED)), 0) AS m")
+                ->selectRaw('COALESCE(MAX(CAST(SUBSTRING(no_rekening, ?) AS UNSIGNED)), 0) AS m', [$pos])
                 ->value('m');
             $noRek = $prefix.sprintf('%06d', $max + 1);
 
@@ -295,7 +296,7 @@ class LoanService
             $kredit->save();
 
             $id = IdGenerator::next();
-            $nama = (string) ($nasabah?->nama_nasabah ?? '-');
+            $nama = (string) ($nasabah->nama_nasabah ?? '-');
             $keterangan = "Kode 100 - Pencairan Kredit Tunai a.n. {$nama}";
 
             $conn->table('kretrans')->insert([
@@ -462,7 +463,7 @@ class LoanService
                 ->where('my_kode_trans', 300)
                 ->max('angsuran_ke') + 1;
             $id = IdGenerator::next();
-            $nama = (string) ($nasabah?->nama_nasabah ?? '-');
+            $nama = (string) ($nasabah->nama_nasabah ?? '-');
             $keterangan = "Angsuran Ke {$angsuranKe}, No Rek: {$noRekening}, {$nama}";
 
             $conn->table('kretrans')->insert([

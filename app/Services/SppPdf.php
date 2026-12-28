@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Spp;
+use DateTimeImmutable;
 use DateTimeInterface;
 use Dompdf\Dompdf;
 use Dompdf\Options;
@@ -79,8 +80,12 @@ class SppPdf
         return ucwords(mb_strtolower($value));
     }
 
-    private function tanggal(?DateTimeInterface $date): string
+    private function tanggal(DateTimeInterface|string|null $date): string
     {
+        if (is_string($date)) {
+            $date = trim($date) === '' ? null : new DateTimeImmutable($date);
+        }
+
         if ($date === null) {
             return '';
         }

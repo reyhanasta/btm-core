@@ -1,7 +1,12 @@
 import { Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
-import { PageTitle, Pagination, btnPrimary, inputClass } from '@/components/btm';
+import {
+    PageTitle,
+    Pagination,
+    btnPrimary,
+    inputClass,
+} from '@/components/btm';
 import type { Paginated } from '@/lib/btm';
 
 type ActivityItem = {
@@ -208,7 +213,7 @@ function ActivityRow({
     return (
         <>
             <tr className="border-t align-top hover:bg-muted/30">
-                <td className="whitespace-nowrap px-3 py-2 tabular-nums">
+                <td className="px-3 py-2 whitespace-nowrap tabular-nums">
                     {item.created_at
                         ? new Date(item.created_at).toLocaleString('id-ID')
                         : '-'}
@@ -216,7 +221,9 @@ function ActivityRow({
                 <td className="px-3 py-2">
                     {item.causer ? (
                         <div>
-                            <div className="font-medium">{item.causer.name}</div>
+                            <div className="font-medium">
+                                {item.causer.name}
+                            </div>
                             <div className="text-xs text-muted-foreground">
                                 {item.causer.email}
                             </div>
@@ -245,7 +252,7 @@ function ActivityRow({
                         <span className="text-muted-foreground">-</span>
                     )}
                 </td>
-                <td className="whitespace-nowrap px-3 py-2 font-mono text-xs">
+                <td className="px-3 py-2 font-mono text-xs whitespace-nowrap">
                     {item.ip_address ?? '-'}
                 </td>
                 <td className="px-3 py-2">
@@ -278,7 +285,7 @@ function ActivityRow({
                                     <span className="text-muted-foreground">
                                         URL:{' '}
                                     </span>
-                                    <span className="break-all font-mono">
+                                    <span className="font-mono break-all">
                                         {item.method} {item.url ?? '-'}
                                     </span>
                                 </div>

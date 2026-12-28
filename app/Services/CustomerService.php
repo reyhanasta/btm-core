@@ -23,6 +23,7 @@ class CustomerService
 
     public function __construct(private readonly IbsSettings $settings) {}
 
+    /** @return LengthAwarePaginator<int, Nasabah> */
     public function paginate(string $search = ''): LengthAwarePaginator
     {
         return Nasabah::query()
@@ -68,6 +69,7 @@ class CustomerService
         ];
     }
 
+    /** @param array<string, mixed> $in */
     public function create(array $in, int $userId, ?string $tgl = null): Nasabah
     {
         $this->validateBasics($in);
@@ -92,6 +94,7 @@ class CustomerService
         });
     }
 
+    /** @param array<string, mixed> $in */
     public function update(string $nasabahId, array $in): Nasabah
     {
         $this->validateBasics($in);
@@ -127,6 +130,7 @@ class CustomerService
         });
     }
 
+    /** @param array<string, mixed> $in */
     private function validateBasics(array $in): void
     {
         $nama = trim((string) ($in['nama_nasabah'] ?? ''));
@@ -139,6 +143,7 @@ class CustomerService
         }
     }
 
+    /** @param array<string, mixed> $in */
     private function fill(Nasabah $nasabah, array $in): void
     {
         foreach (self::FIELDS as $field) {

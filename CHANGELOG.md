@@ -10,10 +10,10 @@ dan versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 ### Added
 
 - **Verifikasi data master (maker-checker)** untuk nasabah, rekening tabungan, dan rekening pembiayaan:
-  - Menu dan halaman **Verifikasi Data** (`/verifikasi`) untuk melihat, mencari, dan memverifikasi data berstatus menunggu.
-  - Status verifikasi: `'0'` = menunggu verifikasi, `'1'` = terverifikasi, dan `NULL` (data lama) dianggap sudah terverifikasi.
-  - Verifikasi hanya dapat dilakukan pengguna dengan izin `verification.manage`, dan verifikator harus berbeda dari pengguna pembuat data.
-  - Setiap verifikasi dicatat ke log aktivitas pada log `verification`.
+    - Menu dan halaman **Verifikasi Data** (`/verifikasi`) untuk melihat, mencari, dan memverifikasi data berstatus menunggu.
+    - Status verifikasi: `'0'` = menunggu verifikasi, `'1'` = terverifikasi, dan `NULL` (data lama) dianggap sudah terverifikasi.
+    - Verifikasi hanya dapat dilakukan pengguna dengan izin `verification.manage`, dan verifikator harus berbeda dari pengguna pembuat data.
+    - Setiap verifikasi dicatat ke log aktivitas pada log `verification`.
 - **Definisi Produk & Integrasi COA** (`/master/produk`) untuk mengelola produk tabungan, integrasi tabungan, produk pembiayaan, dan integrasi pembiayaan beserta pemetaan akun COA.
 - Izin `verification.manage` pada katalog izin, seeder, dan migration; secara default diberikan ke role `admin`.
 - Validasi definisi produk: kode produk wajib alfanumerik dan unik, angka tidak boleh negatif, serta kode COA harus terdaftar.

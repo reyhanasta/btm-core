@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Inertia\Testing\AssertableInertia as Assert;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\LegacyTestCase;
 
 class RoleManagementTest extends LegacyTestCase
@@ -68,6 +70,31 @@ class RoleManagementTest extends LegacyTestCase
                     && $permissions->pluck('name')->contains('roles.manage')
                     && $permissions->pluck('name')->contains('verification.manage')
                     && $permissions->pluck('name')->contains('accounting.manage')));
+    }
+
+    public function test_label_izin_terbaca_manusia_dan_spp_bernama_akad(): void
+    {
+        foreach (['kas.transact', 'eod.manage', 'jurnal.manage', 'master.verify', 'transaksi.reverse', 'contoh.model'] as $permissionName) {
+            Permission::findOrCreate($permissionName, 'web');
+        }
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        $admin = $this->user('admin');
+
+        $this->actingAs($admin)->get('/roles')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('roles/index')
+                ->where('permissions', function (Collection $permissions): bool {
+                    $labels = $permissions->pluck('label', 'name');
+
+                    return $labels->get('spp.manage') === 'Buat Akad'
+                        && $labels->get('kas.transact') === 'Transaksi kas (terima dan bayar tunai)'
+                        && $labels->get('eod.manage') === 'Jalankan proses akhir hari (EOD)'
+                        && $labels->get('jurnal.manage') === 'Kelola jurnal'
+                        && $labels->get('master.verify') === 'Verifikasi data master (maker-checker)'
+                        && $labels->get('transaksi.reverse') === 'Batalkan transaksi yang sudah diposting (reverse)'
+                        && $labels->get('contoh.model') === 'Contoh model';
+                }));
     }
 
     public function test_admin_bisa_membuat_role_dengan_izin(): void

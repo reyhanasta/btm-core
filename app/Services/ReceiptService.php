@@ -68,7 +68,7 @@ class ReceiptService
         }
 
         $userId = (int) $transaction->userid;
-        $teller = $this->tellerName($module, $transaction, $userId);
+        $teller = $this->tellerName($module, $module === 'tab' ? (int) $transaction->tabtrans_id : null, $userId);
 
         return [
             'modul' => $module,
@@ -97,14 +97,14 @@ class ReceiptService
      * Nama teller kuitansi: user aplikasi pelaku transaksi bila terlacak lewat
      * audit tabungan; selain itu (modul kredit / data lama USSI) nama dari sys_daftar_user.
      */
-    private function tellerName(string $module, object $transaction, int $userId): string
+    private function tellerName(string $module, ?int $tabtransId, int $userId): string
     {
-        if ($module === 'tab') {
+        if ($module === 'tab' && $tabtransId !== null) {
             $appUserId = TabunganAudit::query()
                 ->where('status', 'success')
-                ->where(function ($query) use ($transaction): void {
-                    $query->where('tabtrans_id', (int) $transaction->tabtrans_id)
-                        ->orWhere('tabtrans_id_masuk', (int) $transaction->tabtrans_id);
+                ->where(function ($query) use ($tabtransId): void {
+                    $query->where('tabtrans_id', $tabtransId)
+                        ->orWhere('tabtrans_id_masuk', $tabtransId);
                 })
                 ->latest()
                 ->value('user_id');

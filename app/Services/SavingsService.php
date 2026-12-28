@@ -34,7 +34,7 @@ class SavingsService
      * Fallback sandi trans mengikuti semantik tab_sandi_trans produksi
      * (100/101/200/201 terverifikasi dari data IBS; 104/204 menunggu uji staging).
      *
-     * @var array<string, string>
+     * @var array<int, string>
      */
     private const SANDI_TRANS_FALLBACK = [
         '100' => '01',
@@ -50,6 +50,7 @@ class SavingsService
         private readonly IbsSettings $settings,
     ) {}
 
+    /** @return LengthAwarePaginator<int, Tabung> */
     public function paginate(string $search = '', mixed $status = null): LengthAwarePaginator
     {
         return Tabung::query()
@@ -85,7 +86,7 @@ class SavingsService
             return [];
         }
 
-        return Tabung::query()
+        return array_values(Tabung::query()
             ->join('nasabah', 'nasabah.nasabah_id', '=', 'tabung.nasabah_id')
             ->where('tabung.status', 1)
             ->where(fn ($query) => $query->whereNull('tabung.verifikasi')->orWhere('tabung.verifikasi', '!=', '0'))
@@ -102,7 +103,8 @@ class SavingsService
                 'nasabah_id' => (string) $row->nasabah_id,
                 'nama_nasabah' => (string) LegacyText::fromLatin($row->nama_nasabah),
             ])
-            ->all();
+            ->values()
+            ->all());
     }
 
     /**
@@ -111,7 +113,7 @@ class SavingsService
      *
      * @param  string  $tglAwal  Y-m-d (sudah tervalidasi, <= $tglAkhir)
      * @param  string  $tglAkhir  Y-m-d
-     * @return array{items: LengthAwarePaginator, total_debit: float, total_kredit: float, total_net: float}
+     * @return array{items: LengthAwarePaginator<int, array{tabtrans_id: int, no_rekening: string, nama_nasabah: string, tgl_trans: string, jam: string|null, kode_trans: string, keterangan: string, kuitansi: string|null, no_rekening_vs: string|null, debit: float, kredit: float}>, total_debit: float, total_kredit: float, total_net: float}
      */
     public function transactionList(string $search, string $tglAwal, string $tglAkhir): array
     {
@@ -189,13 +191,13 @@ class SavingsService
     }
 
     /**
-     * @return array{selected: ?Nasabah, results: Collection<int, Nasabah>, produk: Collection<int, TabProduk>, integrasi: list<array{kode_integrasi: string, deskripsi_integrasi: string}>}
+     * @return array{selected: ?Nasabah, results: \Illuminate\Database\Eloquent\Collection<int, Nasabah>, produk: \Illuminate\Database\Eloquent\Collection<int, TabProduk>, integrasi: Collection<int, array{kode_integrasi: string, deskripsi_integrasi: string}>}
      */
     public function creationContext(string $search = '', string $customerId = ''): array
     {
         $selected = $customerId !== '' ? Nasabah::query()->find($customerId) : null;
 
-        $results = collect();
+        $results = (new Nasabah)->newCollection();
         if ($search !== '') {
             $results = Nasabah::query()
                 ->select(['nasabah_id', 'nama_nasabah', 'alamat', 'jenis_kelamin'])
@@ -232,7 +234,7 @@ class SavingsService
     }
 
     /**
-     * @return array{tabung: Tabung, mutasi: LengthAwarePaginator, produk: array<string, mixed>|null, total_debit: float, total_kredit: float, filters: array{dari: ?string, sampai: ?string}}
+     * @return array{tabung: Tabung, mutasi: LengthAwarePaginator<int, Tabtrans>, produk: array<string, mixed>|null, total_debit: float, total_kredit: float, filters: array{dari: ?string, sampai: ?string}}
      */
     public function detail(string $accountNumber, ?string $dari = null, ?string $sampai = null): array
     {
@@ -287,17 +289,16 @@ class SavingsService
             ->orderByDesc('tgl_trans')
             ->orderByDesc('tabtrans_id')
             ->paginate(25)
-            ->withQueryString()
-            ->through(function (Tabtrans $row) use ($calculated): array {
-                $calc = $calculated[(int) $row->tabtrans_id] ?? ['debit' => 0.0, 'kredit' => 0.0, 'saldo' => 0.0];
+            ->withQueryString();
 
-                return [
-                    ...$row->toArray(),
-                    'debit' => $calc['debit'],
-                    'kredit' => $calc['kredit'],
-                    'saldo' => $calc['saldo'],
-                ];
-            });
+        $transactions->getCollection()->transform(function (Tabtrans $row) use ($calculated): Tabtrans {
+            $calc = $calculated[(int) $row->tabtrans_id] ?? ['debit' => 0.0, 'kredit' => 0.0, 'saldo' => 0.0];
+            $row->setAttribute('debit', $calc['debit']);
+            $row->setAttribute('kredit', $calc['kredit']);
+            $row->setAttribute('saldo', $calc['saldo']);
+
+            return $row;
+        });
 
         $product = TabProduk::query()->where('kode_produk', $account->kode_produk)->first();
 
@@ -1021,7 +1022,7 @@ class SavingsService
         $position = strlen($prefix) + 1;
         $max = (int) $conn->table('tabung')
             ->where('no_rekening', 'like', $prefix.'%')
-            ->selectRaw("COALESCE(MAX(CAST(SUBSTRING(no_rekening, {$position}) AS UNSIGNED)), 0) AS m")
+            ->selectRaw('COALESCE(MAX(CAST(SUBSTRING(no_rekening, ?) AS UNSIGNED)), 0) AS m', [$position])
             ->value('m');
 
         $next = $max + 1;

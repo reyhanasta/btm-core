@@ -35,7 +35,7 @@ class LegacyLock
         $conn = DB::connection('legacy');
 
         try {
-            $conn->unprepared($sql);
+            $conn->statement($sql);
 
             return $callback();
         } finally {
